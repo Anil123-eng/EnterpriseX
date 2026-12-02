@@ -12,6 +12,8 @@ import invoiceRoutes from './routes/invoices';
 import paymentRoutes from './routes/payments';
 import approvalRoutes from './routes/approvals';
 import accountRoutes from './routes/chart-of-accounts';
+import journalEntryRoutes from './routes/journal-entries';
+import financialPeriodRoutes from './routes/financial-periods';
 import auditRoutes from './routes/audit-trail';
 
 const app = express();
@@ -33,6 +35,8 @@ app.use('/api/v1/sales-orders', salesOrderRoutes);
 app.use('/api/v1/invoices', invoiceRoutes);
 app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/approvals', approvalRoutes);
+app.use('/api/v1/journal-entries', journalEntryRoutes);
+app.use('/api/v1/financial-periods', financialPeriodRoutes);
 app.use('/api/v1/audit-trail', auditRoutes);
 
 app.get('/health', (_req, res) => {

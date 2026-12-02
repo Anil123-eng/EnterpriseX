@@ -7,6 +7,22 @@ import { z } from 'zod';
 const router = Router();
 const service = new BaseService(pool);
 
+// List approvals
+router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const { page, limit } = z.object({ page: z.coerce.number().default(1), limit: z.coerce.number().default(20) }).parse(req.query);
+  const result = await service.paginate<any>('approvals', '', [], { page, limit });
+  res.json({ data: result.data, meta: { total: result.total, page: result.page, limit: result.limit, totalPages: result.totalPages } });
+});
+
+// Get pending approvals for user
+router.get('/pending', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const result = await service.query(
+    `SELECT a.* FROM approvals a WHERE a.approver_id = $1 AND a.status = 'pending'`,
+    [req.user!.id]
+  );
+  res.json(result.rows);
+});
+
 // Approve/reject
 router.post('/:id/decide', requireAuth, requireRole('department_manager', 'erp_administrator'), async (req: AuthenticatedRequest, res) => {
   const schema = z.object({

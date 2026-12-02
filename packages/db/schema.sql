@@ -281,6 +281,93 @@ CREATE INDEX idx_payment_number ON payments(payment_number);
 CREATE INDEX idx_payment_invoice ON payments(invoice_id);
 
 -- ============================================
+-- FINANCIAL PERIODS
+-- Open/closed accounting periods for period-locking
+-- ============================================
+
+CREATE TABLE financial_periods (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    period_name VARCHAR(50) NOT NULL UNIQUE,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed', 'locked')),
+    created_by UUID NOT NULL REFERENCES users(id),
+    closed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_financial_periods_status ON financial_periods(status);
+CREATE INDEX idx_financial_periods_dates ON financial_periods(start_date, end_date);
+
+INSERT INTO financial_periods (period_name, start_date, end_date, status, created_by)
+SELECT 'FY2026-Opening', DATE '2026-01-01', DATE '2026-12-31', 'open', id
+FROM users LIMIT 1;
+
+-- ============================================
+-- IDEMPOTENCY KEYS
+-- Prevents duplicate request processing across retries
+-- ============================================
+
+CREATE TABLE idempotency_keys (
+    key VARCHAR(255) PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id),
+    request_method VARCHAR(10) NOT NULL,
+    request_path VARCHAR(500) NOT NULL,
+    request_body_hash VARCHAR(64) NOT NULL,
+    response_status INTEGER,
+    response_body JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '24 hours'
+);
+
+CREATE INDEX idx_idempotency_keys_user ON idempotency_keys(user_id);
+CREATE INDEX idx_idempotency_keys_expires ON idempotency_keys(expires_at);
+
+-- ============================================
+-- JOURNAL ENTRIES (Double-entry bookkeeping)
+-- ============================================
+
+CREATE TABLE journal_entries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    entry_number VARCHAR(100) NOT NULL UNIQUE,
+    reference_type VARCHAR(50),
+    reference_id UUID,
+    period_id UUID NOT NULL REFERENCES financial_periods(id),
+    description TEXT NOT NULL,
+    entry_date DATE NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'posted', 'reversed')),
+    total_debit DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    total_credit DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL DEFAULT 1,
+    created_by UUID NOT NULL REFERENCES users(id),
+    posted_by UUID REFERENCES users(id),
+    posted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_journal_entries_number ON journal_entries(entry_number);
+CREATE INDEX idx_journal_entries_period ON journal_entries(period_id);
+CREATE INDEX idx_journal_entries_status ON journal_entries(status);
+CREATE INDEX idx_journal_entries_date ON journal_entries(entry_date);
+CREATE INDEX idx_journal_entries_version ON journal_entries(version);
+
+CREATE TABLE journal_entry_lines (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    journal_entry_id UUID NOT NULL REFERENCES journal_entries(id) ON DELETE CASCADE,
+    line_number INTEGER NOT NULL,
+    account_id UUID NOT NULL REFERENCES chart_of_accounts(id),
+    debit_amount DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    credit_amount DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    description TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_journal_entry_lines_entry ON journal_entry_lines(journal_entry_id);
+CREATE INDEX idx_journal_entry_lines_account ON journal_entry_lines(account_id);
+
+-- ============================================
 -- APPROVALS
 -- ============================================
 
@@ -355,3 +442,5 @@ CREATE TRIGGER trg_purchase_orders_updated_at BEFORE UPDATE ON purchase_orders F
 CREATE TRIGGER trg_goods_receipts_updated_at BEFORE UPDATE ON goods_receipts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER trg_sales_orders_updated_at BEFORE UPDATE ON sales_orders FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER trg_invoices_updated_at BEFORE UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trg_financial_periods_updated_at BEFORE UPDATE ON financial_periods FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trg_journal_entries_updated_at BEFORE UPDATE ON journal_entries FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

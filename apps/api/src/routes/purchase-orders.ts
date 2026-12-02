@@ -9,13 +9,13 @@ const service = new BaseService(pool);
 
 // List purchase orders
 router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const { page, limit } = z.object({ page: z.coerce.number().default(1), limit: z.coerce.number().default(20) }).parse(req.query);
+  const { page, limit } = z.object({ page: z.coerce.number().int().positive().default(1), limit: z.coerce.number().int().positive().max(100).default(20) }).parse(req.query);
   const result = await service.paginate<any>('purchase_orders', '', [], { page, limit });
   res.json({ data: result.data, meta: { total: result.total, page: result.page, limit: result.limit, totalPages: result.totalPages } });
 });
 
 // Get purchase order with lines
-router.get('/:id', requireAuth, async (req, res) => {
+router.get('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   const poResult = await service.query('SELECT * FROM purchase_orders WHERE id = $1', [req.params.id]);
   if (poResult.rows.length === 0) {
     return res.status(404).json({ error: 'Purchase order not found', code: 'NOT_FOUND' });
@@ -70,12 +70,17 @@ router.post('/', requireAuth, requireRole('procurement_officer', 'erp_administra
 
     res.status(201).json(result);
   } catch (err: any) {
-    res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
+    // Handle foreign key violations and other expected errors
+    if (err.message && err.message.includes('violates foreign key')) {
+      return res.status(400).json({ error: 'Invalid vendor reference', code: 'FOREIGN_KEY_VIOLATION' });
+    }
+    // Generic error - never expose stack traces
+    res.status(500).json({ error: 'Failed to create purchase order', code: 'INTERNAL_ERROR' });
   }
 });
 
 // Submit for approval
-router.post('/:id/submit', requireAuth, requireRole('procurement_officer', 'erp_administrator'), async (req, res) => {
+router.post('/:id/submit', requireAuth, requireRole('procurement_officer', 'erp_administrator'), async (req: AuthenticatedRequest, res) => {
   const result = await service.query(
     `UPDATE purchase_orders SET status = 'submitted' WHERE id = $1 AND status = 'draft' RETURNING *`,
     [req.params.id]
@@ -97,6 +102,22 @@ router.post('/:id/approve', requireAuth, requireRole('department_manager', 'erp_
     return res.status(404).json({ error: 'Purchase order not found or not submitted', code: 'INVALID_STATUS' });
   }
   res.json(result.rows[0]);
+});
+
+// Validate PO line items (standalone validation endpoint)
+router.post('/:id/validate-lines', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const lineSchema = z.array(z.object({
+    lineNumber: z.number().int().positive(),
+    productSku: z.string().min(1),
+    productName: z.string().min(1),
+    quantity: z.number().int().positive(),
+    unitPrice: z.number().nonnegative(),
+  }));
+  const parsed = lineSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid line items', code: 'VALIDATION_ERROR' });
+  }
+  res.json({ valid: true, count: parsed.data.length });
 });
 
 export default router;
