@@ -1,7 +1,7 @@
-import { createClient } from 'pg';
+import { Client } from 'pg';
 
-const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://enterprisex:enterprisex@localhost:5432/enterprisex';
-const migrationDir = process.env.MIGRATION_DIR || './packages/db/migrations';
+const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://enterprisex:enterprisex@localhost:5433/enterprisex';
+const migrationDir = process.env.MIGRATION_DIR || require('path').resolve(__dirname, 'migrations');
 const command = process.argv[2] || 'up';
 const count = parseInt(process.argv[3] || '1', 10);
 
@@ -62,7 +62,7 @@ function downFilename(upFilename: string): string {
 }
 
 async function runUp() {
-  const client = createClient({ connectionString: DATABASE_URL });
+  const client = new Client({ connectionString: DATABASE_URL });
   await client.connect();
 
   await client.query(`
@@ -77,7 +77,8 @@ async function runUp() {
 
   const fs = await import('fs');
   const path = await import('path');
-  const allFiles = fs.readdirSync(migrationDir);
+  const allFiles = fs.readdirSync(migrationDir)
+    .filter((file) => file.endsWith('.sql') && !file.endsWith('.down.sql'));
 
   validateMigrationSequence(allFiles);
 
@@ -113,7 +114,7 @@ async function runUp() {
 }
 
 async function runDown(steps: number) {
-  const client = createClient({ connectionString: DATABASE_URL });
+  const client = new Client({ connectionString: DATABASE_URL });
   await client.connect();
 
   await client.query(`

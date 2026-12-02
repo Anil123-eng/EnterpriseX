@@ -11,7 +11,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "lint": "eslint src",
-    "migrate:up": "tsx packages/db/migrate.ts up",
+    "migrate:up": "tsx ../../packages/db/migrate.ts up",
     "migrate:down": "tsx packages/db/migrate.ts down"
   },
   "dependencies": {
