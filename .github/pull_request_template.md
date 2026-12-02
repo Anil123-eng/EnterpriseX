@@ -20,6 +20,7 @@ Brief description of the changes.
 - [ ] Assessment 07: Cross-Module Workflow Engine
 - [ ] Assessment 09: Docker ERP Infrastructure
 - [ ] Assessment 10: Git and Domain Governance
+- [ ] Assessment 11: ERP CI/CD
 - [ ] Not assessment-related
 
 ## Change Type

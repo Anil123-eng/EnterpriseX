@@ -1,6 +1,16 @@
 .env
-.env.local
+.env.*
+!.env.example
+!.env.staging.example
+!.env.production.example
 *.log
 .DS_Store
 .git
 .gitignore
+node_modules
+dist
+build
+*.local
+__pycache__
+*.pyc
+.pytest_cache
