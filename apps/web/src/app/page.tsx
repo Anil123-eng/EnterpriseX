@@ -20,12 +20,6 @@ export default function HomePage() {
     }
   }, [user, isLoading, router]);
 
-  // While auth state is still resolving, render nothing so the layout
-  // can show its loading spinner without flashing the homepage.
-  if (isLoading) {
-    return null;
-  }
-
   const handleWatchDemo = () => {
     modulesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
