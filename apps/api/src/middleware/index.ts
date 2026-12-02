@@ -1,0 +1,63 @@
+import { Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
+
+export interface AuthenticatedRequest extends Request {
+  user?: { id: string; email: string; roles: string[] };
+  requestId?: string;
+}
+
+export function requestIdMiddleware(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
+  req.requestId = (req.headers['x-request-id'] as string) || crypto.randomUUID();
+  next();
+}
+
+export function authMiddleware(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+  const token = authHeader.substring(7);
+  const { verifyAccessToken } = require('./auth');
+  const payload = verifyAccessToken(token);
+  if (payload) {
+    req.user = { id: payload.userId, email: payload.email, roles: payload.roles };
+  }
+  next();
+}
+
+export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Unauthorized', code: 'UNAUTHORIZED', requestId: req.requestId });
+  }
+  next();
+}
+
+export function requireRole(...allowedRoles: string[]) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized', code: 'UNAUTHORIZED', requestId: req.requestId });
+    }
+    const hasRole = allowedRoles.some(r => req.user!.roles.includes(r));
+    if (!hasRole) {
+      return res.status(403).json({ error: 'Forbidden', code: 'FORBIDDEN', requestId: req.requestId });
+    }
+    next();
+  };
+}
+
+export function errorHandler(_err: any, _req: Request, res: Response, _next: NextFunction) {
+  const status = _err.status || 500;
+  res.status(status).json({
+    error: _err.message || 'Internal Server Error',
+    code: _err.code || 'INTERNAL_ERROR',
+    requestId: (_req as AuthenticatedRequest).requestId,
+  });
+}
+
+export function notFoundHandler(req: Request, res: Response) {
+  res.status(404).json({
+    error: 'Not Found',
+    code: 'NOT_FOUND',
+    requestId: (req as AuthenticatedRequest).requestId,
+  });
+}
