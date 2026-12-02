@@ -24,6 +24,7 @@ Brief description of the changes.
 - [ ] Assessment 11: ERP CI/CD
 - [ ] Assessment 12: ERP End-to-End Testing
 - [ ] Assessment 13: ERP API Documentation
+- [ ] Assessment 14: ERP Deployment
 - [ ] Not assessment-related
 
 ## Change Type

@@ -1,0 +1,38 @@
+groups:
+  - name: enterprisex_alerts
+    rules:
+      - alert: APIDown
+        expr: up{job="enterprisex-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "EnterpriseX API is down"
+          description: "The EnterpriseX API service has been down for more than 1 minute."
+
+      - alert: ProcessorDown
+        expr: up{job="enterprisex-processor"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "EnterpriseX Processor is down"
+          description: "The EnterpriseX Processor service has been down for more than 1 minute."
+
+      - alert: PostgresDown
+        expr: up{job="enterprisex-postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "The PostgreSQL database has been down for more than 1 minute."
+
+      - alert: RedisDown
+        expr: up{job="enterprisex-redis"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis is down"
+          description: "The Redis cache has been down for more than 1 minute."

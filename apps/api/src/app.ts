@@ -59,6 +59,17 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'api', version: process.env.API_VERSION || 'v1' });
 });
 
+let requestCount = 0;
+app.use((_req, _res, next) => {
+  requestCount++;
+  next();
+});
+
+app.get('/metrics', (_req, res) => {
+  res.set('Content-Type', 'text/plain');
+  res.send(`# HELP enterprisex_api_requests_total Total number of HTTP requests.\n# TYPE enterprisex_api_requests_total counter\nenterprisex_api_requests_total ${requestCount}\n`);
+});
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 

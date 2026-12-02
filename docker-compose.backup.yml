@@ -1,0 +1,29 @@
+# EnterpriseX ERP - Backup Docker Compose Override
+# Adds scheduled PostgreSQL backups with retention.
+# Use: docker-compose -f docker-compose.yml -f docker-compose.backup.yml up -d
+
+services:
+  backup:
+    build:
+      context: ./docker/backup
+      dockerfile: Dockerfile
+    container_name: enterprisex-backup
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=enterprisex
+      - POSTGRES_PASSWORD=enterprisex
+      - POSTGRES_DB=enterprisex
+      - BACKUP_DIR=/backups
+      - BACKUP_RETENTION_DAYS=7
+    volumes:
+      - backup_data:/backups
+    networks:
+      - enterprisex-net
+    restart: unless-stopped
+
+volumes:
+  backup_data:

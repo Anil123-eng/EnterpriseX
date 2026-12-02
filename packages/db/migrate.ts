@@ -1,13 +1,13 @@
 import { createClient } from 'pg';
 
 const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://enterprisex:enterprisex@localhost:5432/enterprisex';
-
 const migrationDir = process.env.MIGRATION_DIR || './packages/db/migrations';
+const command = process.argv[2] || 'up';
+const count = parseInt(process.argv[3] || '1', 10);
 
 /**
  * Extract the numeric version prefix from a migration filename.
  * Expected format: `NNNN_description.sql` where NNNN is a zero-padded number.
- * Returns null if the filename does not match the expected pattern.
  */
 function extractVersion(filename: string): number | null {
   const match = filename.match(/^(\d+)_/);
@@ -16,7 +16,6 @@ function extractVersion(filename: string): number | null {
 
 /**
  * Validate that migration files follow a sequential numbering scheme with no gaps.
- * Throws if any file lacks a version prefix or if versions have gaps.
  */
 function validateMigrationSequence(files: string[]): void {
   const migrations: { filename: string; version: number }[] = [];
@@ -33,17 +32,14 @@ function validateMigrationSequence(files: string[]): void {
     migrations.push({ filename: file, version });
   }
 
-  // Sort by version
   migrations.sort((a, b) => a.version - b.version);
 
-  // Check for duplicates
   const versions = migrations.map(m => m.version);
   const dupes = versions.filter((v, i) => versions.indexOf(v) !== i);
   if (dupes.length > 0) {
     throw new Error(`Duplicate migration version numbers detected: ${dupes.join(', ')}`);
   }
 
-  // Check for sequential numbering starting at 1
   const expectedStart = 1;
   for (let i = 0; i < migrations.length; i++) {
     const expectedVersion = expectedStart + i;
@@ -57,11 +53,18 @@ function validateMigrationSequence(files: string[]): void {
   }
 }
 
-async function runMigrations() {
+/**
+ * Get the down-migration filename for a given up-migration file.
+ * e.g. 001_initial_schema.sql -> 001_initial_schema.down.sql
+ */
+function downFilename(upFilename: string): string {
+  return upFilename.replace(/\.sql$/, '.down.sql');
+}
+
+async function runUp() {
   const client = createClient({ connectionString: DATABASE_URL });
   await client.connect();
 
-  // Create migrations tracking table
   await client.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version VARCHAR(255) PRIMARY KEY,
@@ -72,17 +75,14 @@ async function runMigrations() {
   const { rows: applied } = await client.query('SELECT version FROM schema_migrations');
   const appliedVersions = new Set(applied.map(r => r.version));
 
-  // Read migration files
   const fs = await import('fs');
   const path = await import('path');
   const allFiles = fs.readdirSync(migrationDir);
 
-  // Validate migration sequencing before applying anything
   validateMigrationSequence(allFiles);
 
-  // Filter and sort pending migrations by version
   const pendingMigrations = allFiles
-    .filter((file) => file.endsWith('.sql') && !appliedVersions.has(file))
+    .filter((file) => file.endsWith('.sql') && !file.endsWith('.down.sql') && !appliedVersions.has(file))
     .sort((a, b) => extractVersion(a)! - extractVersion(b)!);
 
   if (pendingMigrations.length === 0) {
@@ -112,7 +112,72 @@ async function runMigrations() {
   console.log('Migrations complete');
 }
 
-runMigrations().catch(err => {
-  console.error(err);
+async function runDown(steps: number) {
+  const client = createClient({ connectionString: DATABASE_URL });
+  await client.connect();
+
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version VARCHAR(255) PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  const { rows: applied } = await client.query(
+    'SELECT version FROM schema_migrations ORDER BY applied_at DESC'
+  );
+  const appliedVersions = applied.map(r => r.version);
+
+  if (appliedVersions.length === 0) {
+    console.log('No migrations have been applied.');
+    await client.end();
+    return;
+  }
+
+  const toRollback = appliedVersions.slice(0, steps);
+  const fs = await import('fs');
+  const path = await import('path');
+
+  console.log(`Rolling back ${toRollback.length} migration(s): ${toRollback.join(', ')}`);
+
+  for (const version of toRollback) {
+    const downFile = downFilename(version);
+    const downPath = path.join(migrationDir, downFile);
+
+    if (!fs.existsSync(downPath)) {
+      console.error(`No down migration found for ${version} (expected: ${downFile})`);
+      process.exit(1);
+    }
+
+    const sql = fs.readFileSync(downPath, 'utf8');
+    await client.query('BEGIN');
+    try {
+      await client.query(sql);
+      await client.query('DELETE FROM schema_migrations WHERE version = $1', [version]);
+      await client.query('COMMIT');
+      console.log(`Rolled back migration: ${version}`);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      console.error(`Failed rollback: ${version}`, err);
+      process.exit(1);
+    }
+  }
+
+  await client.end();
+  console.log('Rollback complete');
+}
+
+if (command === 'up') {
+  runUp().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+} else if (command === 'down') {
+  runDown(count).catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+} else {
+  console.error(`Unknown command: ${command}. Use 'up' or 'down [count]'.`);
   process.exit(1);
-});
+}
