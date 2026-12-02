@@ -7,7 +7,7 @@ import { AuthProvider } from '@/lib/auth-context';
 import { queryClient } from '@/lib/query-client';
 import { AppShell } from '@/components/layout';
 
-const PUBLIC_PATHS = new Set(['/', '/login']);
+const PUBLIC_PATHS = new Set(['/', '/login', '/register', '/forgot-password', '/reset-password']);
 
 export function AuthClientLayout({
   children,

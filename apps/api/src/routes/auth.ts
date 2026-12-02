@@ -151,4 +151,83 @@ router.get('/me', requireAuth, async (req: AuthenticatedRequest, res) => {
   res.json({ user: result.rows[0] });
 });
 
+// Forgot password
+router.post('/forgot-password', async (req, res) => {
+  const schema = z.object({
+    email: z.string().email(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Validation error', code: 'VALIDATION_ERROR' });
+  }
+  const { email } = parsed.data;
+
+  try {
+    const result = await service.query<UserRow>('SELECT id FROM users WHERE email = $1 AND is_active = true', [email]);
+    if (result.rows.length === 0) {
+      // Don't reveal whether email exists
+      return res.json({ message: 'If an account exists, a reset link has been sent', code: 'PASSWORD_RESET_INITIATED' });
+    }
+
+    const user = result.rows[0];
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+    await service.query(
+      `INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE SET token = $2, expires_at = $3, used = false`,
+      [user.id, resetToken, expiresAt]
+    );
+
+    // In production, send email here. For dev, return token (remove in production)
+    res.json({
+      message: 'If an account exists, a reset link has been sent',
+      code: 'PASSWORD_RESET_INITIATED',
+      resetToken: process.env.NODE_ENV === 'development' ? resetToken : undefined,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
+  }
+});
+
+// Reset password
+router.post('/reset-password', async (req, res) => {
+  const schema = z.object({
+    token: z.string().min(1),
+    password: z.string().min(8),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Validation error', code: 'VALIDATION_ERROR' });
+  }
+  const { token, password } = parsed.data;
+
+  try {
+    const result = await service.query<{ id: string; user_id: string; used: boolean; expires_at: Date }>(
+      'SELECT id, user_id, used, expires_at FROM password_reset_tokens WHERE token = $1',
+      [token]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(400).json({ error: 'Invalid or expired reset token', code: 'INVALID_RESET_TOKEN' });
+    }
+
+    const resetRecord = result.rows[0];
+    if (resetRecord.used) {
+      return res.status(400).json({ error: 'Reset token already used', code: 'RESET_TOKEN_USED' });
+    }
+    if (new Date(resetRecord.expires_at) < new Date()) {
+      return res.status(400).json({ error: 'Reset token expired', code: 'RESET_TOKEN_EXPIRED' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    await service.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, resetRecord.user_id]);
+    await service.query('UPDATE password_reset_tokens SET used = true WHERE id = $1', [resetRecord.id]);
+
+    res.json({ message: 'Password reset successful', code: 'PASSWORD_RESET_SUCCESS' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
+  }
+});
+
 export default router;

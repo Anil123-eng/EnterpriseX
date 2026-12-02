@@ -1,45 +1,33 @@
-# CODEOWNERS - Domain Governance for EnterpriseX ERP
-#
-# This file defines code ownership for the EnterpriseX monorepo.
-# Changes to files owned by a team require review from that team's CODEOWNERS.
-# The @enterprisex-core team is the fallback owner for all files.
+# CODEOWNERS - EnterpriseX ERP Domain Ownership
 
-# ============================================================================
-# Global fallback owners
-# ============================================================================
+# Fallback owners for all files
 * @enterprisex-core @enterprisex-architecture
 
-# ============================================================================
-# Database schema - requires DBA + architecture review
-# ============================================================================
+# Database schema, migrations
 /packages/db/ @enterprisex-dba @enterprisex-architecture
 
-# ============================================================================
-# Backend API (Express/TypeScript)
-# ============================================================================
+# Express/TypeScript backend API
 /apps/api/src/ @enterprisex-backend
+
+# Backend test suite
 /apps/api/tests/ @enterprisex-backend @enterprisex-qa
 
-# ============================================================================
-# Frontend (Next.js)
-# ============================================================================
+# Next.js frontend
 /apps/web/ @enterprisex-frontend
 
-# ============================================================================
-# Processor service (FastAPI/Python)
-# ============================================================================
+# FastAPI processor service
 /apps/processor/ @enterprisex-backend @enterprisex-data
 
-# ============================================================================
-# CI/CD and infrastructure
-# ============================================================================
+# CI/CD pipelines
 /.github/workflows/ @enterprisex-devops
+
+# Docker infrastructure
 /docker-compose.yml @enterprisex-devops
 /Dockerfile* @enterprisex-devops
 /.dockerignore @enterprisex-devops
 
-# ============================================================================
-# Documentation and assessments
-# ============================================================================
+# Assessment documentation
 /ASSESSMENT-*.md @enterprisex-architecture @enterprisex-qa
+
+# Project README
 /README.md @enterprisex-core

@@ -485,7 +485,7 @@ class TestMigrationSequencing:
 
     def test_migration_files_sequential(self):
         path = os.path.join(PROJECT_ROOT, "packages", "db", "migrations")
-        files = sorted([f for f in os.listdir(path) if f.endswith(".sql")])
+        files = sorted([f for f in os.listdir(path) if f.endswith(".sql") and not f.endswith(".down.sql")])
         import re
         versions = []
         for file in files:

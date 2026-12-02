@@ -1,76 +1,59 @@
-<!--
-EnterpriseX ERP - Pull Request Template
-
-All PRs must be reviewed by the appropriate domain owners per CODEOWNERS.
-Schema changes require DBA approval before merge.
--->
-
 ## Description
 
 Brief description of the changes.
-
-## Assessment
-
-- [ ] Assessment 01: ERP Frontend Architecture
-- [ ] Assessment 02: ERP Backend Architecture
-- [ ] Assessment 03: ERP Database Design
-- [ ] Assessment 04: ERP Authorization
-- [ ] Assessment 05: Python Finance Processing
-- [ ] Assessment 06: FastAPI Business Reporting
-- [ ] Assessment 07: Cross-Module Workflow Engine
-- [ ] Assessment 08: External System Integrations
-- [ ] Assessment 09: Docker ERP Infrastructure
-- [ ] Assessment 10: Git and Domain Governance
-- [ ] Assessment 11: ERP CI/CD
-- [ ] Assessment 12: ERP End-to-End Testing
-- [ ] Assessment 13: ERP API Documentation
-- [ ] Assessment 14: ERP Deployment
-- [ ] Assessment 15: ERP Incident Simulation
-- [ ] Not assessment-related
 
 ## Change Type
 
 - [ ] Bug fix
 - [ ] Feature
-- [ ] Database schema change
-- [ ] Infrastructure / CI/CD
+- [ ] Schema change
+- [ ] Infrastructure
 - [ ] Documentation
 - [ ] Refactor
 
+## Assessment Tracking
+
+Assessment: __________
+
 ## Database Schema Changes
 
-If this PR modifies `packages/db/schema.sql` or `packages/db/migrations/`:
+(Required for changes under `/packages/db/`. Requires DBA approval per CODEOWNERS.)
 
-- [ ] Migration file created with sequential version number (e.g., `002_*.sql`)
-- [ ] Migration is idempotent or includes down migration
-- [ ] DBA reviewer assigned (per CODEOWNERS: `/packages/db/`)
-- [ ] No breaking changes to existing tables without backward-compatible plan
-- [ ] Tested against a clean database instance
+- [ ] Migration file added (`packages/db/migrations/NNNN_description.sql`)
+- [ ] Sequential version numbering verified (no gaps)
+- [ ] `migrate.ts` sequence validation passes
+- [ ] Down migration provided (`.down.sql`)
+- [ ] Schema changes are additive only (no dropped/renamed tables/columns)
 
-## Testing
+## Testing Checklist
 
-- [ ] Unit tests pass (`npm test` / `pytest`)
-- [ ] TypeScript type-check passes (`npx tsc --noEmit`)
-- [ ] Lint passes (`npm run lint`)
-- [ ] New tests added for changed behavior
-- [ ] Tests cover: main success path, invalid input, authorization, boundary cases, failure path
+- [ ] Main success path tested
+- [ ] Invalid input tested (422/400 responses)
+- [ ] Authorization tested (401 no token, 403 wrong role)
+- [ ] Boundary cases tested
+- [ ] Failure path tested (404, 503, etc.)
+- [ ] All existing tests still pass
 
 ## Security Checklist
 
-- [ ] No secrets, credentials, or API keys committed
-- [ ] No stack traces or sensitive data exposed in error responses
-- [ ] Input validation on all user-facing endpoints
-- [ ] Environment variable substitution used (no hardcoded secrets in docker-compose)
+- [ ] No secrets or credentials committed
+- [ ] No stack traces exposed to clients
+- [ ] Input validation on all user-provided data
+- [ ] Environment variable substitution used (no hardcoded values)
+- [ ] Error messages return safe, generic content
 
-## Reviewers
+## CODEOWNERS Review
 
-Per CODEOWNERS, the following reviewers are required:
-- @enterprisex-core (fallback)
-- @enterprisex-dba (for `/packages/db/`)
-- @enterprisex-backend (for `/apps/api/`)
-- @enterprisex-frontend (for `/apps/web/`)
-- @enterprisex-devops (for `.github/workflows/`, `docker-compose.yml`)
+Per [CODEOWNERS](.github/CODEOWNERS), the following team reviews are required:
 
-## Deployment Notes
+- [ ] Database changes: `@enterprisex-dba`
+- [ ] Backend changes: `@enterprisex-backend`
+- [ ] Frontend changes: `@enterprisex-frontend`
+- [ ] Infrastructure changes: `@enterprisex-devops`
 
-Any special deployment steps, rollback plan, or migration sequencing notes:
+## Checklist
+
+- [ ] Lint passes (`npm run lint` or equivalent)
+- [ ] TypeScript checks pass (`npm run typecheck` or `tsc --noEmit`)
+- [ ] Tests pass for affected modules
+- [ ] Documentation updated (ASSESSMENT-*.md if applicable)

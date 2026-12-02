@@ -16,17 +16,25 @@ export default function LoginPage() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
+
+    if (!email || !password) {
+      setError('Email and password are required');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await fetch(`${API_BASE}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        },
-      );
-      if (!res.ok) throw new Error('Invalid credentials');
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Invalid credentials');
+      }
       const data = await res.json();
-      login(data.accessToken, data.user);
+      login(data.accessToken, data.refreshToken, data.user);
       window.location.href = '/dashboard';
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Login failed');
@@ -84,12 +92,23 @@ export default function LoginPage() {
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </button>
           {error && <p className="text-center text-sm text-red-600">{error}</p>}
+          <p className="text-center text-sm text-slate-500">
+            Don&apos;t have an account?{' '}
+            <Link href="/register" className="font-medium text-brand-blue hover:text-blue-700">
+              Register
+            </Link>
+          </p>
+          <p className="text-center text-sm text-slate-500">
+            <Link href="/forgot-password" className="font-medium text-brand-blue hover:text-blue-700">
+              Forgot password?
+            </Link>
+          </p>
+          <p className="text-center text-sm text-slate-500">
+            <Link href="/" className="font-medium text-brand-blue hover:text-blue-700">
+              Back to home
+            </Link>
+          </p>
         </form>
-        <p className="text-center text-sm text-slate-500">
-          <Link href="/" className="font-medium text-brand-blue hover:text-blue-700">
-            Back to home
-          </Link>
-        </p>
       </div>
     </div>
   );

@@ -16,7 +16,33 @@ const MODULES = [
 ];
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-brand-navy">Access Denied</h1>
+          <p className="mt-2 text-sm text-slate-600">Please sign in to access the dashboard.</p>
+          <Link
+            href="/login"
+            className="mt-4 inline-block px-4 py-2 rounded-lg bg-brand-blue text-white font-medium hover:bg-blue-700 transition"
+          >
+            Sign In
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const roles: string[] = user?.roles || [];
   const visibleModules = MODULES.filter(
     (module) => module.roles.length === 0 || roles.some((role) => module.roles.includes(role)),
