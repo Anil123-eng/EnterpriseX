@@ -10,6 +10,8 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - enterprisex-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U enterprisex -d enterprisex"]
       interval: 5s
@@ -23,6 +25,8 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    networks:
+      - enterprisex-net
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -51,6 +55,8 @@ services:
       - CORS_ORIGIN=http://localhost:3000
     ports:
       - "4000:4000"
+    networks:
+      - enterprisex-net
     restart: unless-stopped
 
   processor:
@@ -69,6 +75,8 @@ services:
       - PROCESSOR_PORT=8000
     ports:
       - "8000:8000"
+    networks:
+      - enterprisex-net
     restart: unless-stopped
 
   web:
@@ -83,6 +91,8 @@ services:
       - NEXT_PUBLIC_APP_URL=http://localhost:3000
     ports:
       - "3000:3000"
+    networks:
+      - enterprisex-net
     restart: unless-stopped
 
   nginx:
@@ -96,7 +106,13 @@ services:
       - "443:443"
     volumes:
       - ./docker/nginx:/etc/nginx/conf.d:ro
+    networks:
+      - enterprisex-net
     restart: unless-stopped
+
+networks:
+  enterprisex-net:
+    driver: bridge
 
 volumes:
   postgres_data:
