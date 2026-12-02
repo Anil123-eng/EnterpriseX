@@ -130,7 +130,7 @@ The purchase-to-pay workflow implements the SAGA pattern with 5 steps:
 
 **File:** `apps/api/tests/assessment-15.test.ts`
 
-**24 tests** covering all five detection types plus incident structure validation:
+**26 tests** covering all five detection types plus incident structure validation and workflow engine SAGA compensation:
 
 | Category | Tests |
 |----------|-------|
@@ -141,6 +141,7 @@ The purchase-to-pay workflow implements the SAGA pattern with 5 steps:
 | Inconsistent Module Data | 5 (PO no GR, underpaid invoice, stale PO, SO no invoice, all consistent) |
 | Full Scan | 2 (combined results, incidents from all categories) |
 | Incident Structure | 4 (required fields, valid severity, valid types, singleton export) |
+| Workflow Engine SAGA Compensation | 2 (reverse-order compensation, partially_compensated on compensation failure) |
 
 ### Running Tests
 
@@ -152,7 +153,7 @@ npm test -- tests/assessment-15.test.ts --no-coverage --forceExit
 ### Test Results
 
 ```
-Tests:       24 passed, 24 total
+Tests:       26 passed, 26 total
 Test Suites: 1 passed, 1 total
 ```
 
@@ -177,5 +178,5 @@ Tests use a mocked pg Pool — no live database required.
 
 - `Assessment 15: ERP incident simulation` — Incident detection service (5 types: ledger imbalance,
   duplicate invoices, stock valuation, partial workflows, inconsistent data), purchase-to-pay workflow
-  with SAGA compensation for transaction safety, incident detection API routes, 24 automated tests,
-  comprehensive documentation
+  with SAGA compensation for transaction safety, incident detection API routes, 26 automated tests
+  (24 incident detection + 2 workflow engine SAGA compensation regression tests), comprehensive documentation

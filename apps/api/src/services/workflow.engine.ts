@@ -249,8 +249,6 @@ export class WorkflowEngine {
     for (let i = completedSteps.length - 1; i >= 0; i--) {
       const { step, compensation } = completedSteps[i];
 
-      await this.updateStepStatus(client, instanceId!, step.order, 'compensated');
-
       try {
         const stepClient = await this.pool.connect();
         try {
@@ -261,10 +259,12 @@ export class WorkflowEngine {
           stepClient.release();
         }
 
+        await this.updateStepStatus(client, instanceId!, step.order, 'compensated');
         await this.createCompensationRecord(client, instanceId || '', null, step.name, 'completed');
 
         results.push({ status: 'completed' });
       } catch (compErr: any) {
+        await this.updateStepStatus(client, instanceId!, step.order, 'failed');
         await this.createCompensationRecord(client, instanceId || '', null, step.name, 'failed', compErr.message);
         results.push({ status: 'failed' });
       }

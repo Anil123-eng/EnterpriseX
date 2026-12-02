@@ -14,6 +14,7 @@
 
 import { Pool, PoolClient, QueryResult } from 'pg';
 import { IncidentDetectionService } from '../src/services/incident-detection';
+import { WorkflowEngine, StepDefinition } from '../src/services/workflow.engine';
 
 const emptyResult = { rows: [], command: 'SELECT', rowCount: 0, oid: 0, fields: [] } as unknown as QueryResult;
 
@@ -588,3 +589,242 @@ describe('IncidentDetectionService – Incident Structure', () => {
     expect(typeof service.fullScan).toBe('function');
   });
 });
+
+// ------------------------------------------------------------------
+// Workflow Engine – SAGA Compensation Regression Test
+//
+// Reproduces the capstone failure scenario: a purchase-to-pay workflow
+// where a middle step fails. Verifies that previously completed steps
+// are compensated in reverse order (SAGA pattern) and that the workflow
+// reaches a consistent terminal state.
+// ------------------------------------------------------------------
+
+describe('WorkflowEngine – Purchase-to-Pay SAGA Compensation', () => {
+  const okResult = {
+    rows: [],
+    command: 'SELECT',
+    rowCount: 0,
+    oid: 0,
+    fields: [],
+  } as unknown as QueryResult;
+
+  const insertInstanceResult = {
+    rows: [{ id: 'wf-instance-1' }],
+    command: 'INSERT',
+    rowCount: 1,
+    oid: 0,
+    fields: [],
+  } as unknown as QueryResult;
+
+  const insertStepsResult = {
+    rows: [],
+    command: 'INSERT',
+    rowCount: 1,
+    oid: 0,
+    fields: [],
+  } as unknown as QueryResult;
+
+  const commitResult = {
+    rows: [],
+    command: 'COMMIT',
+    rowCount: 0,
+    oid: 0,
+    fields: [],
+  } as unknown as QueryResult;
+
+  const updateResult = {
+    rows: [],
+    command: 'UPDATE',
+    rowCount: 1,
+    oid: 0,
+    fields: [],
+  } as unknown as QueryResult;
+
+  function buildMockPool(failingStepIndex: number, failingCompensationStepName?: string) {
+    const executedSteps: string[] = [];
+    const compensatedSteps: string[] = [];
+
+    const steps: StepDefinition[] = [
+      {
+        name: 'purchase_approval',
+        order: 1,
+        execute: async () => {
+          executedSteps.push('purchase_approval');
+          return { output: { status: 'approved' }, compensation: { status: 'submitted' } };
+        },
+        compensate: async () => {
+          if (failingCompensationStepName === 'purchase_approval') {
+            throw new Error('Compensation DB error');
+          }
+          compensatedSteps.push('purchase_approval');
+        },
+      },
+      {
+        name: 'goods_receipt',
+        order: 2,
+        execute: async () => {
+          executedSteps.push('goods_receipt');
+          return { output: { received: true }, compensation: { received: false } };
+        },
+        compensate: async () => {
+          if (failingCompensationStepName === 'goods_receipt') {
+            throw new Error('Compensation DB error');
+          }
+          compensatedSteps.push('goods_receipt');
+        },
+      },
+      {
+        name: 'invoice_matching',
+        order: 3,
+        execute: async () => {
+          executedSteps.push('invoice_matching');
+          throw new Error('Invoice amount does not match PO total');
+        },
+        compensate: async () => {
+          compensatedSteps.push('invoice_matching');
+        },
+      },
+      {
+        name: 'stock_posting',
+        order: 4,
+        execute: async () => {
+          executedSteps.push('stock_posting');
+          return { output: { posted: true }, compensation: { posted: false } };
+        },
+        compensate: async () => {
+          compensatedSteps.push('stock_posting');
+        },
+      },
+      {
+        name: 'journal_posting',
+        order: 5,
+        execute: async () => {
+          executedSteps.push('journal_posting');
+          return { output: { posted: true }, compensation: { posted: false } };
+        },
+        compensate: async () => {
+          compensatedSteps.push('journal_posting');
+        },
+      },
+    ];
+
+    // Build sequential mock query responses matching executeWorkflow's query pattern:
+    // Phase 1: initial transaction (INSERT instance, INSERT steps x5, COMMIT)
+    // Phase 2: per-step (UPDATE running, BEGIN, COMMIT, UPDATE completed, UPDATE current_step)
+    //   - steps before failure: all succeed
+    //   - failing step: UPDATE running, BEGIN, then throw
+    //   - after failure: UPDATE failed
+    // Phase 3: compensation reverse order (BEGIN, compensate, COMMIT, UPDATE compensated, INSERT compensation_record)
+    //   - for each completed step in reverse
+    // Phase 4: UPDATE workflow_instances status, COMMIT (fails - no active txn, ignored)
+
+    const queries: unknown[] = [];
+
+    // Phase 1: initial transaction (BEGIN, INSERT instance, INSERT steps x5, COMMIT)
+    queries.push(commitResult); // BEGIN
+    queries.push(insertInstanceResult); // INSERT workflow_instances
+    for (let i = 0; i < 5; i++) queries.push(insertStepsResult); // INSERT workflow_steps x5
+    queries.push(commitResult); // COMMIT initial transaction
+
+    // Phase 2: execute steps 1..failingStepIndex
+    for (let s = 0; s < failingStepIndex; s++) {
+      queries.push(updateResult); // UPDATE running
+      queries.push(commitResult); // BEGIN
+      queries.push(commitResult); // COMMIT (step execute)
+      queries.push(updateResult); // UPDATE completed
+      queries.push(updateResult); // UPDATE current_step
+    }
+
+    // Failing step
+    queries.push(updateResult); // UPDATE running
+    queries.push(commitResult); // BEGIN
+    // step.execute throws - no COMMIT
+    queries.push(updateResult); // UPDATE failed
+
+    // Phase 3: compensate completed steps in reverse order
+    for (let s = failingStepIndex - 1; s >= 0; s--) {
+      queries.push(commitResult); // BEGIN (compensation txn)
+      queries.push(commitResult); // COMMIT (compensation txn)
+      queries.push(updateResult); // UPDATE compensated (after fix: after compensation)
+      queries.push(okResult); // INSERT compensation_record
+    }
+
+    // Phase 4
+    queries.push(updateResult); // UPDATE workflow_instances = 'compensated'
+    queries.push(okResult); // COMMIT (will fail - no active txn, caught and ignored)
+
+    const mockQuery = jest.fn();
+    queries.forEach(q => mockQuery.mockResolvedValueOnce(q));
+
+    const mockClient = {
+      query: mockQuery,
+      release: jest.fn(),
+    } as unknown as PoolClient;
+
+    const mockConnect = jest.fn().mockResolvedValue(mockClient);
+
+    const pool = {
+      query: mockQuery,
+      connect: mockConnect,
+      on: jest.fn(),
+      end: jest.fn(),
+    } as unknown as Pool;
+
+    return { pool, steps, executedSteps, compensatedSteps };
+  }
+
+  it('should compensate completed steps in reverse order when a middle step fails', async () => {
+    const failingStepIndex = 2; // invoice_matching (0-indexed) fails
+    const { pool, steps, executedSteps, compensatedSteps } = buildMockPool(failingStepIndex);
+
+    const engine = new WorkflowEngine(pool);
+    engine.registerSteps('procure-to-pay', steps);
+
+    const result = await engine.executeWorkflow(
+      'procure-to-pay',
+      'purchase_order',
+      'po-1',
+      { userId: 'user-1' },
+      'user-1'
+    );
+
+    // Steps 1, 2, and 3 attempted (step 3 throws after push)
+    expect(executedSteps).toEqual(['purchase_approval', 'goods_receipt', 'invoice_matching']);
+
+    // Compensation ran in reverse order: goods_receipt first, then purchase_approval
+    expect(compensatedSteps).toEqual(['goods_receipt', 'purchase_approval']);
+
+    // Workflow reached compensated terminal state
+    expect(result.status).toBe('compensated');
+    expect(result.steps.length).toBe(3);
+    expect(result.steps[0].status).toBe('completed');
+    expect(result.steps[1].status).toBe('completed');
+    expect(result.steps[2].status).toBe('failed');
+    expect(result.error).toContain('Invoice amount does not match PO total');
+  });
+
+  it('should mark workflow as partially_compensated when compensation itself fails', async () => {
+    const failingStepIndex = 2; // invoice_matching fails
+    const { pool, steps, compensatedSteps } = buildMockPool(failingStepIndex, 'goods_receipt');
+
+    const engine = new WorkflowEngine(pool);
+    engine.registerSteps('procure-to-pay', steps);
+
+    const result = await engine.executeWorkflow(
+      'procure-to-pay',
+      'purchase_order',
+      'po-2',
+      { userId: 'user-1' },
+      'user-1'
+    );
+
+    // Compensation was attempted but goods_receipt compensation threw;
+    // purchase_approval (compensated after in reverse order) still succeeded
+    expect(compensatedSteps).toEqual(['purchase_approval']);
+
+    // Workflow is partially_compensated because not all compensations succeeded
+    expect(result.status).toBe('partially_compensated');
+    expect(result.error).toContain('Invoice amount does not match PO total');
+  });
+});
+
