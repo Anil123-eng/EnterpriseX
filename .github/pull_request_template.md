@@ -23,6 +23,7 @@ Brief description of the changes.
 - [ ] Assessment 10: Git and Domain Governance
 - [ ] Assessment 11: ERP CI/CD
 - [ ] Assessment 12: ERP End-to-End Testing
+- [ ] Assessment 13: ERP API Documentation
 - [ ] Not assessment-related
 
 ## Change Type
