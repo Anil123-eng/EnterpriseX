@@ -1,3 +1,4 @@
+import './load-env';
 import app from './app';
 import { pool } from './lib/db';
 import { logger } from './lib/logger';
