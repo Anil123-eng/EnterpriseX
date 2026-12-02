@@ -18,9 +18,11 @@ Brief description of the changes.
 - [ ] Assessment 05: Python Finance Processing
 - [ ] Assessment 06: FastAPI Business Reporting
 - [ ] Assessment 07: Cross-Module Workflow Engine
+- [ ] Assessment 08: External System Integrations
 - [ ] Assessment 09: Docker ERP Infrastructure
 - [ ] Assessment 10: Git and Domain Governance
 - [ ] Assessment 11: ERP CI/CD
+- [ ] Assessment 12: ERP End-to-End Testing
 - [ ] Not assessment-related
 
 ## Change Type

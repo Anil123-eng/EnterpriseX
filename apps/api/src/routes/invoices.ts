@@ -43,4 +43,13 @@ router.post('/:id/issue', requireAuth, requireRole('finance_officer', 'erp_admin
   res.json(result.rows[0]);
 });
 
+// Get invoice by ID
+router.get('/:id', requireAuth, async (req, res) => {
+  const result = await service.query('SELECT * FROM invoices WHERE id = $1', [req.params.id]);
+  if (result.rows.length === 0) {
+    return res.status(404).json({ error: 'Invoice not found', code: 'NOT_FOUND' });
+  }
+  res.json(result.rows[0]);
+});
+
 export default router;
