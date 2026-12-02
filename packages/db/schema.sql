@@ -587,3 +587,83 @@ CREATE TRIGGER trg_departments_updated_at BEFORE UPDATE ON departments FOR EACH 
 CREATE TRIGGER trg_warehouses_updated_at BEFORE UPDATE ON warehouses FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER trg_module_access_updated_at BEFORE UPDATE ON module_access FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER trg_approval_limits_updated_at BEFORE UPDATE ON approval_limits FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ============================================
+-- WORKFLOW INSTANCES (cross-module orchestration)
+-- SAGA pattern: tracks multi-step transactions with compensation support
+-- ============================================
+
+CREATE TABLE workflow_instances (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    workflow_type VARCHAR(50) NOT NULL CHECK (workflow_type IN ('procure-to-pay', 'order-to-cash', 'stock-adjustment')),
+    reference_type VARCHAR(50) NOT NULL,
+    reference_id UUID NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'failed', 'compensated', 'partially_compensated')),
+    current_step INTEGER NOT NULL DEFAULT 0,
+    total_steps INTEGER NOT NULL DEFAULT 0,
+    context JSONB NOT NULL DEFAULT '{}',
+    error_message TEXT,
+    idempotency_key VARCHAR(255) UNIQUE,
+    created_by UUID NOT NULL REFERENCES users(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ
+);
+
+CREATE INDEX idx_workflow_instances_type ON workflow_instances(workflow_type);
+CREATE INDEX idx_workflow_instances_status ON workflow_instances(status);
+CREATE INDEX idx_workflow_instances_ref ON workflow_instances(reference_type, reference_id);
+CREATE INDEX idx_workflow_instances_idempotency ON workflow_instances(idempotency_key);
+CREATE INDEX idx_workflow_instances_created_by ON workflow_instances(created_by);
+
+-- ============================================
+-- WORKFLOW STEPS
+-- Individual steps within a workflow instance
+-- ============================================
+
+CREATE TABLE workflow_steps (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    workflow_instance_id UUID NOT NULL REFERENCES workflow_instances(id) ON DELETE CASCADE,
+    step_name VARCHAR(100) NOT NULL,
+    step_order INTEGER NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'failed', 'skipped', 'compensated')),
+    input_data JSONB NOT NULL DEFAULT '{}',
+    output_data JSONB NOT NULL DEFAULT '{}',
+    compensation_data JSONB NOT NULL DEFAULT '{}',
+    error_message TEXT,
+    started_at TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_workflow_steps_instance ON workflow_steps(workflow_instance_id);
+CREATE INDEX idx_workflow_steps_order ON workflow_steps(workflow_instance_id, step_order);
+CREATE INDEX idx_workflow_steps_status ON workflow_steps(status);
+
+-- ============================================
+-- COMPENSATION RECORDS
+-- Tracks rollback/compensation actions for safe retry behavior
+-- ============================================
+
+CREATE TABLE compensation_records (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    workflow_instance_id UUID NOT NULL REFERENCES workflow_instances(id) ON DELETE CASCADE,
+    workflow_step_id UUID REFERENCES workflow_steps(id) ON DELETE SET NULL,
+    compensation_type VARCHAR(50) NOT NULL CHECK (compensation_type IN ('reverse_journal', 'cancel_receipt', 'void_invoice', 'reverse_stock', 'reject_po', 'custom')),
+    status VARCHAR(30) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+    input_data JSONB NOT NULL DEFAULT '{}',
+    output_data JSONB NOT NULL DEFAULT '{}',
+    error_message TEXT,
+    executed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_compensation_records_instance ON compensation_records(workflow_instance_id);
+CREATE INDEX idx_compensation_records_status ON compensation_records(status);
+CREATE INDEX idx_compensation_records_type ON compensation_records(compensation_type);
+
+-- ============================================
+-- TRIGGERS for updated_at (workflow tables)
+-- ============================================
+
+CREATE TRIGGER trg_workflow_instances_updated_at BEFORE UPDATE ON workflow_instances FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

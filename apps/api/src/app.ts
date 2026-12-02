@@ -21,6 +21,7 @@ import accountRoutes from './routes/chart-of-accounts';
 import journalEntryRoutes from './routes/journal-entries';
 import financialPeriodRoutes from './routes/financial-periods';
 import auditRoutes from './routes/audit-trail';
+import workflowRoutes from './routes/workflows';
 
 const app = express();
 
@@ -50,6 +51,7 @@ app.use('/api/v1/approvals', approvalRoutes);
 app.use('/api/v1/journal-entries', journalEntryRoutes);
 app.use('/api/v1/financial-periods', financialPeriodRoutes);
 app.use('/api/v1/audit-trail', auditRoutes);
+app.use('/api/v1/workflows', workflowRoutes);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'api', version: process.env.API_VERSION || 'v1' });

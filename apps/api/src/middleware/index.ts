@@ -17,7 +17,7 @@ export function authMiddleware(req: AuthenticatedRequest, _res: Response, next: 
     return next();
   }
   const token = authHeader.substring(7);
-  const { verifyAccessToken } = require('./auth');
+  const { verifyAccessToken } = require('../lib/auth');
   const payload = verifyAccessToken(token);
   if (payload) {
     req.user = { id: payload.userId, email: payload.email, roles: payload.roles };
