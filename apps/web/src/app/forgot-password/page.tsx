@@ -41,8 +41,13 @@ export default function ForgotPasswordPage() {
       setMessage(data.message || 'If an account exists, a reset link has been sent');
       setMessageType('success');
     } catch (err: unknown) {
-      setMessage(err instanceof Error ? err.message : 'Failed to send reset link');
-      setMessageType('error');
+      if (err instanceof TypeError && err.message.includes('fetch')) {
+        setMessage('Unable to connect to the server. Please try again later.');
+        setMessageType('error');
+      } else {
+        setMessage(err instanceof Error ? err.message : 'Failed to send reset link');
+        setMessageType('error');
+      }
     } finally {
       setIsSubmitting(false);
     }

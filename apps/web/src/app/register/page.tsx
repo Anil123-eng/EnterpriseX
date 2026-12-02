@@ -7,7 +7,6 @@ import { Logo } from '@/components/logo';
 import { API_BASE } from '@/lib/api';
 
 export default function RegisterPage() {
-  const { register } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -63,10 +62,14 @@ export default function RegisterPage() {
         throw new Error(errorData.error || 'Registration failed');
       }
       const data = await res.json();
-      register(data.accessToken || '', data.refreshToken || '', data.user);
-      window.location.href = '/dashboard';
+      // Registration successful — redirect to login to sign in
+      window.location.href = '/login';
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Registration failed');
+      if (err instanceof TypeError && err.message.includes('fetch')) {
+        setError('Unable to connect to the server. Please try again later.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Registration failed');
+      }
     } finally {
       setIsSubmitting(false);
     }

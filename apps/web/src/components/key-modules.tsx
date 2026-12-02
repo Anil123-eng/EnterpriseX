@@ -14,7 +14,7 @@ const MODULES: Array<{
 }> = [
   {
     label: 'Procurement',
-    description: 'Manage purchases and vendors efficiently.',
+    description: 'Manage vendors, purchase orders, and goods receipts.',
     href: '/purchase-orders',
     icon: ShoppingCart,
     color: 'bg-blue-50 border-blue-200 text-blue-600',
@@ -22,7 +22,7 @@ const MODULES: Array<{
   },
   {
     label: 'Inventory',
-    description: 'Track stock and manage inventory.',
+    description: 'Track stock levels, movements, and ledger entries.',
     href: '/stock-ledger',
     icon: Package,
     color: 'bg-indigo-50 border-indigo-200 text-indigo-600',
@@ -30,7 +30,7 @@ const MODULES: Array<{
   },
   {
     label: 'Sales',
-    description: 'Process orders and grow your business.',
+    description: 'Process orders, invoices, and customer payments.',
     href: '/sales-orders',
     icon: DollarSign,
     color: 'bg-emerald-50 border-emerald-200 text-emerald-600',
@@ -38,7 +38,7 @@ const MODULES: Array<{
   },
   {
     label: 'Finance',
-    description: 'Handle accounts and financial transactions.',
+    description: 'Chart of accounts, journal entries, and financial reporting.',
     href: '/chart-of-accounts',
     icon: CreditCard,
     color: 'bg-amber-50 border-amber-200 text-amber-600',

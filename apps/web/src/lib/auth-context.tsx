@@ -52,13 +52,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const tok = localStorage.getItem('access_token');
       if (tok) {
-        await fetch(`${API_BASE}/auth/logout`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
-        });
+        try {
+          await fetch(`${API_BASE}/auth/logout`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+          });
+        } catch {
+          // Ignore logout network errors
+        }
       }
     } catch {
-      // Ignore logout errors
+      // Ignore
     }
     setToken(null);
     setRefreshToken(null);

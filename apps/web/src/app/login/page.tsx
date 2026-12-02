@@ -37,7 +37,11 @@ export default function LoginPage() {
       login(data.accessToken, data.refreshToken, data.user);
       window.location.href = '/dashboard';
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      if (err instanceof TypeError && err.message.includes('fetch')) {
+        setError('Unable to connect to the server. Please try again later.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Login failed');
+      }
     } finally {
       setIsSubmitting(false);
     }

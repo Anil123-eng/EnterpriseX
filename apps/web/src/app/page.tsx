@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { Navbar } from '@/components/navbar';
 import { Hero } from '@/components/hero';
@@ -11,28 +10,18 @@ import { Contact } from '@/components/contact';
 import { Footer } from '@/components/footer';
 
 export default function HomePage() {
-  const { user, isLoading } = useAuth();
-  const router = useRouter();
-  const modulesRef = useRef<HTMLDivElement>(null);
+  const { isLoading } = useAuth();
 
-  useEffect(() => {
-    if (!isLoading && user) {
-      router.replace('/dashboard');
-    }
-  }, [user, isLoading, router]);
-
-  const handleWatchDemo = () => {
-    modulesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  if (isLoading) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-white text-brand-navy">
       <Navbar />
       <main id="main-content">
-        <Hero onWatchDemo={handleWatchDemo} />
-        <div ref={modulesRef}>
-          <KeyModules />
-        </div>
+        <Hero />
+        <KeyModules />
         <About />
         <Contact />
       </main>

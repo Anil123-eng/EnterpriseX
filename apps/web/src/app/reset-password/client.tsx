@@ -59,8 +59,13 @@ export function ResetPasswordForm() {
         router.push('/login');
       }, 2000);
     } catch (err: unknown) {
-      setMessage(err instanceof Error ? err.message : 'Failed to reset password');
-      setMessageType('error');
+      if (err instanceof TypeError && err.message.includes('fetch')) {
+        setMessage('Unable to connect to the server. Please try again later.');
+        setMessageType('error');
+      } else {
+        setMessage(err instanceof Error ? err.message : 'Failed to reset password');
+        setMessageType('error');
+      }
     } finally {
       setIsSubmitting(false);
     }

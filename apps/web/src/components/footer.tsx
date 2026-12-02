@@ -3,9 +3,11 @@ import { Github, Linkedin, Youtube } from 'lucide-react';
 import { Logo } from '@/components/logo';
 
 const FOOTER_LINKS = [
+  { label: 'Home', href: '/' },
   { label: 'About', href: '/#about' },
   { label: 'Contact', href: '/#contact' },
-  { label: 'Support', href: '/#support' },
+  { label: 'Login', href: '/login' },
+  { label: 'Register', href: '/register' },
 ];
 
 const SOCIALS = [
@@ -31,7 +33,7 @@ export function Footer() {
 
           <nav className="flex flex-col gap-3 text-sm text-slate-300 md:flex-row md:items-center md:justify-center md:gap-8" aria-label="Footer links">
             {FOOTER_LINKS.map((link) => (
-              <Link key={link.label} href={link.href} className="transition-colors hover:text-brand-blue/80">
+              <Link key={link.label} href={link.href} className="transition-colors hover:text-blue-300">
                 {link.label}
               </Link>
             ))}

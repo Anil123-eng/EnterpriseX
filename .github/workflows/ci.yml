@@ -167,14 +167,14 @@ jobs:
           cache: "npm"
           cache-dependency-path: apps/api/package-lock.json
       - run: cd apps/api && npm ci
-      - run: cd apps/api && npx tsx packages/db/migrate.ts up || true
+      - run: cd apps/api && npx tsx ../../packages/db/migrate.ts up || true
       - run: |
           cd apps/api
           node -e "
             const fs = require('fs');
             const path = require('path');
-            const migrationDir = path.join('packages', 'db', 'migrations');
-            const files = fs.readdirSync(migrationDir).filter(f => f.endsWith('.sql'));
+            const migrationDir = path.join('..', '..', 'packages', 'db', 'migrations');
+            const files = fs.readdirSync(migrationDir).filter(f => f.endsWith('.sql') && !f.endsWith('.down.sql'));
             const versions = [];
             for (const f of files) {
               const m = f.match(/^(\d+)_/);
@@ -288,3 +288,6 @@ jobs:
         run: |
           echo 'Production deployment requires manual approval via GitHub environments';
           echo 'Production deployment simulation complete';
+
+
+
