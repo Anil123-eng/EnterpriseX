@@ -1,7 +1,5 @@
 'use client';
 
-'use client';
-
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 
@@ -25,7 +23,7 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8 space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-brand-navy">Executive Dashboard</h1>
         <p className="text-slate-600">Welcome back, {user?.first_name}. Select a module to begin.</p>

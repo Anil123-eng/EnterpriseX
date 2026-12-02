@@ -1,6 +1,6 @@
 export default function GoodsReceiptsPage() {
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="mx-auto max-w-7xl py-6 sm:px-6 lg:px-8">
       <h1 className="mb-6 text-2xl font-bold text-brand-navy">Goods Receipts</h1>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200">

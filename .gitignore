@@ -11,6 +11,7 @@ dist/
 *.pyc
 __pycache__/
 *.egg-info/
+*.tsbuildinfo
 .env
 
 # Environment

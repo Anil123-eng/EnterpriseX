@@ -7,6 +7,7 @@ import { Navbar } from '@/components/navbar';
 import { Hero } from '@/components/hero';
 import { KeyModules } from '@/components/key-modules';
 import { About } from '@/components/about';
+import { Contact } from '@/components/contact';
 import { Footer } from '@/components/footer';
 
 export default function HomePage() {
@@ -33,6 +34,7 @@ export default function HomePage() {
           <KeyModules />
         </div>
         <About />
+        <Contact />
       </main>
       <Footer />
     </div>
