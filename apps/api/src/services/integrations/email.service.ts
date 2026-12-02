@@ -8,6 +8,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { logger } from '../../lib/logger';
 
 interface SmtpConfig {
   host: string;
@@ -57,7 +58,8 @@ export class EmailService {
       return this.transporter;
     }
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // nodemailer is an optional dependency (email integration is opt-in)
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const nodemailer = require('nodemailer');
       this.transporter = nodemailer.createTransport({
         host: this.config.host,
@@ -141,7 +143,7 @@ export class EmailService {
       };
     } catch (err: any) {
       // Log internally but return safe error to caller
-      console.error('[EmailService] Send failed:', err.message);
+      logger.error('[EmailService] Send failed', { error: err.message });
       return {
         success: false,
         error: 'Failed to send email',
@@ -225,7 +227,7 @@ export class EmailService {
       await transporter.verify();
       return { success: true };
     } catch (err: any) {
-      console.error('[EmailService] Connection verify failed:', err.message);
+      logger.error('[EmailService] Connection verify failed', { error: err.message });
       return { success: false, error: 'SMTP connection verification failed' };
     }
   }

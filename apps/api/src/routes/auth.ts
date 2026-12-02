@@ -3,6 +3,13 @@ import { pool } from '../lib/db';
 import { BaseService } from '../services/base.service';
 import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware';
 import { z } from 'zod';
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+} from '../lib/auth';
 
 interface UserRow {
   id: string;
@@ -29,7 +36,6 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ error: 'Validation error', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
   }
   const { email, password, firstName, lastName, role } = parsed.data;
-  const bcrypt = require('bcryptjs');
   const passwordHash = await bcrypt.hash(password, 10);
 
   try {
@@ -64,8 +70,6 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ error: 'Validation error', code: 'VALIDATION_ERROR' });
   }
   const { email, password } = parsed.data;
-  const bcrypt = require('bcryptjs');
-  const { generateAccessToken, generateRefreshToken } = require('../lib/auth');
 
   const result = await service.query<UserRow>('SELECT id, email, password_hash FROM users WHERE email = $1 AND is_active = true', [email]);
   if (result.rows.length === 0) {
@@ -88,7 +92,6 @@ router.post('/login', async (req, res) => {
   const accessToken = generateAccessToken(payload);
   const refreshToken = generateRefreshToken(payload);
 
-  const crypto = require('crypto');
   const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   await service.query(
@@ -104,7 +107,6 @@ router.post('/logout', requireAuth, async (req: AuthenticatedRequest, res) => {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
-    const crypto = require('crypto');
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     await service.query('DELETE FROM refresh_tokens WHERE token_hash = $1', [tokenHash]);
   }
@@ -117,13 +119,11 @@ router.post('/refresh', async (req, res) => {
   if (!refreshToken) {
     return res.status(401).json({ error: 'Refresh token required', code: 'MISSING_REFRESH_TOKEN' });
   }
-  const { verifyRefreshToken, generateAccessToken, generateRefreshToken } = require('../lib/auth');
   const payload = verifyRefreshToken(refreshToken);
   if (!payload) {
     return res.status(401).json({ error: 'Invalid refresh token', code: 'INVALID_REFRESH_TOKEN' });
   }
 
-  const crypto = require('crypto');
   const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
   const existing = await service.query<{ id: string; revoked_at: Date | null }>('SELECT id, revoked_at FROM refresh_tokens WHERE token_hash = $1', [tokenHash]);
   if (existing.rows.length === 0 || existing.rows[0].revoked_at) {

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
+import { verifyAccessToken } from '../lib/auth';
 
 export interface AuthenticatedRequest extends Request {
   user?: { id: string; email: string; roles: string[] };
@@ -17,7 +18,6 @@ export function authMiddleware(req: AuthenticatedRequest, _res: Response, next: 
     return next();
   }
   const token = authHeader.substring(7);
-  const { verifyAccessToken } = require('../lib/auth');
   const payload = verifyAccessToken(token);
   if (payload) {
     req.user = { id: payload.userId, email: payload.email, roles: payload.roles };

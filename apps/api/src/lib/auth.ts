@@ -6,8 +6,20 @@ export interface JWTPayload {
   roles: string[];
 }
 
-const ACCESS_SECRET = process.env.JWT_SECRET || 'change-me';
-const REFRESH_SECRET = process.env.JWT_SECRET || 'change-me';
+function loadSecret(name: string): string {
+  const value = process.env[name];
+  const isProduction = process.env.NODE_ENV === 'production';
+  if (!value || value === 'change-me' || value === 'change-me-in-production') {
+    if (isProduction) {
+      throw new Error(`${name} must be set to a strong value in production`);
+    }
+    return 'dev-secret-do-not-use-in-production';
+  }
+  return value;
+}
+
+const ACCESS_SECRET = loadSecret('JWT_SECRET');
+const REFRESH_SECRET = loadSecret('JWT_SECRET');
 const ACCESS_TTL = (process.env.JWT_ACCESS_TTL || '15m') as SignOptions['expiresIn'];
 const REFRESH_TTL = (process.env.JWT_REFRESH_TTL || '7d') as SignOptions['expiresIn'];
 

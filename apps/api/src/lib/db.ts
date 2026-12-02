@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { logger } from './logger';
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -8,14 +9,14 @@ export const pool = new Pool({
 });
 
 pool.on('error', (err: Error) => {
-  console.error('Unexpected PostgreSQL idle client error', err);
+  logger.error('Unexpected PostgreSQL idle client error', { error: err.message, stack: err.stack });
 });
 
 export async function query(text: string, params?: unknown[]) {
   const start = Date.now();
   const res = await pool.query(text, params);
   const duration = Date.now() - start;
-  console.log({ msg: 'executed query', text: text.substring(0, 100), duration, rows: res.rowCount });
+  logger.info('executed query', { text: text.substring(0, 100), duration, rows: res.rowCount });
   return res;
 }
 
