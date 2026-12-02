@@ -25,6 +25,7 @@ Brief description of the changes.
 - [ ] Assessment 12: ERP End-to-End Testing
 - [ ] Assessment 13: ERP API Documentation
 - [ ] Assessment 14: ERP Deployment
+- [ ] Assessment 15: ERP Incident Simulation
 - [ ] Not assessment-related
 
 ## Change Type
