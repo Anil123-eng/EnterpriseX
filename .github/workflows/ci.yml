@@ -27,6 +27,9 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/web/package-lock.json
       - id: api-lint
         run: cd apps/api && npm ci && npm run lint && echo "status=passed" >> $GITHUB_OUTPUT
       - id: web-lint
@@ -44,6 +47,9 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/web/package-lock.json
       - run: cd apps/api && npm ci && npx tsc --noEmit
       - run: cd apps/web && npm ci && npx tsc --noEmit
 
@@ -80,6 +86,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
+          cache-dependency-path: apps/api/package-lock.json
       - run: cd apps/api && npm ci
       - run: cd apps/api && PGUSER=enterprisex PGPASSWORD=enterprisex PGDATABASE=enterprisex PGHOST=localhost PGPORT=5433 npm test -- --testPathIgnorePatterns="assessment-03|assessment-04|integrations" --no-coverage
 
@@ -108,6 +115,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
+          cache-dependency-path: apps/api/package-lock.json
       - run: cd apps/api && npm ci
       - run: cd apps/api && PGUSER=enterprisex PGPASSWORD=enterprisex PGDATABASE=enterprisex PGHOST=localhost PGPORT=5433 npm test -- tests/email.test.ts tests/document.test.ts tests/vendor-mock.test.ts tests/accounting.test.ts --no-coverage
 
@@ -123,6 +131,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
+          cache-dependency-path: apps/api/package-lock.json
       - run: cd apps/api && npm ci
       - run: |
           cd apps/api
@@ -156,6 +165,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
+          cache-dependency-path: apps/api/package-lock.json
       - run: cd apps/api && npm ci
       - run: cd apps/api && npx tsx packages/db/migrate.ts up || true
       - run: |
