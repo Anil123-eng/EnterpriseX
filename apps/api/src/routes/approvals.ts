@@ -23,7 +23,30 @@ router.get('/pending', requireAuth, async (req: AuthenticatedRequest, res) => {
   res.json(result.rows);
 });
 
-// Approve/reject
+// Submit item for approval
+router.post('/submit', requireAuth, requireRole('procurement_officer', 'sales_user', 'warehouse_operator', 'erp_administrator'), async (req: AuthenticatedRequest, res) => {
+  const schema = z.object({
+    entityType: z.enum(['purchase-order', 'sales-order', 'invoice', 'stock-adjustment']),
+    entityId: z.string().uuid(),
+    reason: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Validation error', code: 'VALIDATION_ERROR' });
+  }
+
+  try {
+    const result = await service.query(
+      'INSERT INTO approvals (reference_type, reference_id, approver_id, status, created_at) VALUES ($1, $2, $3, $4, NOW()) RETURNING *',
+      [parsed.data.entityType, parsed.data.entityId, req.user!.id, 'pending']
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to submit for approval', code: 'INTERNAL_ERROR' });
+  }
+});
+
+// Approve/reject (decide)
 router.post('/:id/decide', requireAuth, requireRole('department_manager', 'erp_administrator'), async (req: AuthenticatedRequest, res) => {
   const schema = z.object({
     status: z.enum(['approved', 'rejected']),

@@ -54,6 +54,8 @@ export function errorHandler(_err: any, _req: Request, res: Response, _next: Nex
   });
 }
 
+export { checkModuleAccess, checkApprovalLimit, requireModuleAccess, AuthorizedRequest, ResourceContext } from './authorization';
+
 export function notFoundHandler(req: Request, res: Response) {
   res.status(404).json({
     error: 'Not Found',

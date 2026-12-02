@@ -444,3 +444,146 @@ CREATE TRIGGER trg_sales_orders_updated_at BEFORE UPDATE ON sales_orders FOR EAC
 CREATE TRIGGER trg_invoices_updated_at BEFORE UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER trg_financial_periods_updated_at BEFORE UPDATE ON financial_periods FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER trg_journal_entries_updated_at BEFORE UPDATE ON journal_entries FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ============================================
+-- ORGANIZATIONS
+-- ============================================
+
+CREATE TABLE organizations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(255) NOT NULL,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    address TEXT,
+    phone VARCHAR(50),
+    email VARCHAR(255),
+    tax_id VARCHAR(100),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_organizations_code ON organizations(code);
+CREATE INDEX idx_organizations_active ON organizations(is_active);
+
+-- ============================================
+-- BRANCHES
+-- ============================================
+
+CREATE TABLE branches (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    code VARCHAR(50) NOT NULL,
+    address TEXT,
+    phone VARCHAR(50),
+    email VARCHAR(255),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, code)
+);
+
+CREATE INDEX idx_branches_org ON branches(organization_id);
+CREATE INDEX idx_branches_active ON branches(is_active);
+
+-- ============================================
+-- DEPARTMENTS
+-- ============================================
+
+CREATE TABLE departments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    branch_id UUID REFERENCES branches(id) ON DELETE SET NULL,
+    name VARCHAR(255) NOT NULL,
+    code VARCHAR(50) NOT NULL,
+    head_user_id UUID REFERENCES users(id),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, code)
+);
+
+CREATE INDEX idx_departments_org ON departments(organization_id);
+CREATE INDEX idx_departments_branch ON departments(branch_id);
+CREATE INDEX idx_departments_active ON departments(is_active);
+
+-- ============================================
+-- WAREHOUSES
+-- ============================================
+
+CREATE TABLE warehouses (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    branch_id UUID REFERENCES branches(id) ON DELETE SET NULL,
+    name VARCHAR(255) NOT NULL,
+    code VARCHAR(50) NOT NULL,
+    address TEXT,
+    manager_user_id UUID REFERENCES users(id),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, code)
+);
+
+CREATE INDEX idx_warehouses_org ON warehouses(organization_id);
+CREATE INDEX idx_warehouses_branch ON warehouses(branch_id);
+CREATE INDEX idx_warehouses_active ON warehouses(is_active);
+
+-- ============================================
+-- MODULE ACCESS (resource-level authorization)
+-- ============================================
+
+CREATE TABLE module_access (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+    branch_id UUID REFERENCES branches(id) ON DELETE CASCADE,
+    department_id UUID REFERENCES departments(id) ON DELETE CASCADE,
+    warehouse_id UUID REFERENCES warehouses(id) ON DELETE CASCADE,
+    module VARCHAR(100) NOT NULL,
+    can_view BOOLEAN NOT NULL DEFAULT false,
+    can_create BOOLEAN NOT NULL DEFAULT false,
+    can_edit BOOLEAN NOT NULL DEFAULT false,
+    can_delete BOOLEAN NOT NULL DEFAULT false,
+    can_approve BOOLEAN NOT NULL DEFAULT false,
+    granted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    granted_by UUID REFERENCES users(id),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_module_access_user ON module_access(user_id);
+CREATE INDEX idx_module_access_module ON module_access(module);
+CREATE INDEX idx_module_access_active ON module_access(is_active);
+
+-- ============================================
+-- APPROVAL LIMITS
+-- ============================================
+
+CREATE TABLE approval_limits (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+    module VARCHAR(100) NOT NULL,
+    max_amount DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_approval_limits_user ON approval_limits(user_id);
+CREATE INDEX idx_approval_limits_module ON approval_limits(module);
+CREATE INDEX idx_approval_limits_active ON approval_limits(is_active);
+
+-- ============================================
+-- TRIGGERS for updated_at (authorization tables)
+-- ============================================
+
+CREATE TRIGGER trg_organizations_updated_at BEFORE UPDATE ON organizations FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trg_branches_updated_at BEFORE UPDATE ON branches FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trg_departments_updated_at BEFORE UPDATE ON departments FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trg_warehouses_updated_at BEFORE UPDATE ON warehouses FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trg_module_access_updated_at BEFORE UPDATE ON module_access FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trg_approval_limits_updated_at BEFORE UPDATE ON approval_limits FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
