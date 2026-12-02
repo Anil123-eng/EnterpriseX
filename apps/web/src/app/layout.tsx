@@ -1,12 +1,32 @@
-export const metadata = {
-  title: 'EnterpriseX ERP',
-  description: 'Integrated Finance, Procurement, Inventory & Sales ERP',
-};
+import { Sidebar, TopBar } from '@/components/layout';
+import { useAuth } from '@/lib/auth-context';
+import { queryClient } from '@/lib/query-client';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <span className="loading loading-spinner loading-md" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return children;
+  }
+
   return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
+    <QueryClientProvider client={queryClient}>
+      <div className="min-h-screen bg-gray-50">
+        <Sidebar />
+        <div className="pl-64">
+          <TopBar />
+          <main className="p-6">{children}</main>
+        </div>
+      </div>
+    </QueryClientProvider>
   );
 }
