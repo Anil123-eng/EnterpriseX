@@ -1,0 +1,45 @@
+# CODEOWNERS - Domain Governance for EnterpriseX ERP
+#
+# This file defines code ownership for the EnterpriseX monorepo.
+# Changes to files owned by a team require review from that team's CODEOWNERS.
+# The @enterprisex-core team is the fallback owner for all files.
+
+# ============================================================================
+# Global fallback owners
+# ============================================================================
+* @enterprisex-core @enterprisex-architecture
+
+# ============================================================================
+# Database schema - requires DBA + architecture review
+# ============================================================================
+/packages/db/ @enterprisex-dba @enterprisex-architecture
+
+# ============================================================================
+# Backend API (Express/TypeScript)
+# ============================================================================
+/apps/api/src/ @enterprisex-backend
+/apps/api/tests/ @enterprisex-backend @enterprisex-qa
+
+# ============================================================================
+# Frontend (Next.js)
+# ============================================================================
+/apps/web/ @enterprisex-frontend
+
+# ============================================================================
+# Processor service (FastAPI/Python)
+# ============================================================================
+/apps/processor/ @enterprisex-backend @enterprisex-data
+
+# ============================================================================
+# CI/CD and infrastructure
+# ============================================================================
+/.github/workflows/ @enterprisex-devops
+/docker-compose.yml @enterprisex-devops
+/Dockerfile* @enterprisex-devops
+/.dockerignore @enterprisex-devops
+
+# ============================================================================
+# Documentation and assessments
+# ============================================================================
+/ASSESSMENT-*.md @enterprisex-architecture @enterprisex-qa
+/README.md @enterprisex-core
