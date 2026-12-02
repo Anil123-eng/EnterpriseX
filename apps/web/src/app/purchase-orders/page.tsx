@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiFetch } from '@/lib/api-client';
@@ -52,7 +52,7 @@ export default function PurchaseOrdersPage() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const { data, isLoading, error } = useQuery<{ data: PurchaseOrder[]; meta: any } | null>({
+  const { data, isLoading, error } = useQuery<{ data: PurchaseOrder[] } | null>({
     queryKey: ['purchase-orders'],
     queryFn: async () => apiFetch('/purchase-orders'),
   });
@@ -88,7 +88,7 @@ export default function PurchaseOrdersPage() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
 
@@ -97,7 +97,7 @@ export default function PurchaseOrdersPage() {
       const fieldErrors: Record<string, string> = {};
       parsed.error.flatten().fieldErrors &&
         Object.entries(parsed.error.flatten().fieldErrors).forEach(([key, val]) => {
-          fieldErrors[key] = val[0];
+          fieldErrors[key] = val?.[0] || 'Invalid value';
         });
       setFormErrors(fieldErrors);
       return;
@@ -121,7 +121,7 @@ export default function PurchaseOrdersPage() {
     });
   };
 
-  const updateLine = (index: number, field: string, value: string | number) => {
+  const updateLine = (index: number, field: keyof POFormValues['lines'][number], value: string | number) => {
     const lines = [...formValues.lines];
     lines[index] = { ...lines[index], [field]: value };
     setFormValues({ ...formValues, lines });
@@ -149,12 +149,12 @@ export default function PurchaseOrdersPage() {
     <div className="max-w-6xl mx-auto py-6 space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Purchase Orders</h1>
-          <p className="text-gray-600">Create and track purchase orders against vendors.</p>
+          <h1 className="text-2xl font-bold text-brand-navy">Purchase Orders</h1>
+          <p className="text-slate-600">Create and track purchase orders against vendors.</p>
         </div>
         <button
           onClick={() => setFormMode('create')}
-          className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-brand-blue text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={createMutation.isPending}
         >
           {createMutation.isPending ? 'Creating...' : 'Create PO'}
@@ -162,16 +162,16 @@ export default function PurchaseOrdersPage() {
       </div>
 
       {formMode === 'create' && (
-        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Create Purchase Order</h2>
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+          <h2 className="text-lg font-semibold text-brand-navy mb-4">Create Purchase Order</h2>
           <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Vendor *</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Vendor *</label>
               <select
                 value={formValues.vendorId}
                 onChange={(e) => setFormValues({ ...formValues, vendorId: e.target.value })}
-                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${
-                  formErrors.vendorId ? 'border-red-500' : 'border-gray-300'
+                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-brand-blue focus:border-transparent ${
+                  formErrors.vendorId ? 'border-red-500' : 'border-slate-300'
                 }`}
               >
                 <option value="">Select a vendor</option>
@@ -181,52 +181,52 @@ export default function PurchaseOrdersPage() {
               {formErrors.vendorId && <p className="mt-1 text-xs text-red-600">{formErrors.vendorId}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Expected Date</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Expected Date</label>
               <input
                 type="date"
                 value={formValues.expectedDate}
                 onChange={(e) => setFormValues({ ...formValues, expectedDate: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-brand-blue focus:border-transparent"
               />
             </div>
 
-            <div className="mt-6 border-t border-gray-200 pt-4">
-              <h3 className="text-sm font-semibold text-gray-700 mb-3">Line Items</h3>
+            <div className="mt-6 border-t border-slate-200 pt-4">
+              <h3 className="text-sm font-semibold text-slate-700 mb-3">Line Items</h3>
               {formValues.lines.map((line, index) => (
                 <div key={line.lineNumber} className="grid grid-cols-12 gap-4 mb-3 items-end">
                   <div className="col-span-3">
-                    <label className="text-xs font-medium text-gray-500">SKU</label>
+                    <label className="text-xs font-medium text-slate-500">SKU</label>
                     <input
                       value={line.productSku}
                       onChange={(e) => updateLine(index, 'productSku', e.target.value)}
-                      className="w-full px-2 py-2 border border-gray-300 rounded-md text-sm"
+                      className="w-full px-2 py-2 border border-slate-300 rounded-md text-sm"
                     />
                   </div>
                   <div className="col-span-4">
-                    <label className="text-xs font-medium text-gray-500">Product Name</label>
+                    <label className="text-xs font-medium text-slate-500">Product Name</label>
                     <input
                       value={line.productName}
                       onChange={(e) => updateLine(index, 'productName', e.target.value)}
-                      className="w-full px-2 py-2 border border-gray-300 rounded-md text-sm"
+                      className="w-full px-2 py-2 border border-slate-300 rounded-md text-sm"
                     />
                   </div>
                   <div className="col-span-2">
-                    <label className="text-xs font-medium text-gray-500">Qty</label>
+                    <label className="text-xs font-medium text-slate-500">Qty</label>
                     <input
                       type="number"
                       value={line.quantity}
                       onChange={(e) => updateLine(index, 'quantity', parseInt(e.target.value) || 0)}
-                      className="w-full px-2 py-2 border border-gray-300 rounded-md text-sm"
+                      className="w-full px-2 py-2 border border-slate-300 rounded-md text-sm"
                     />
                   </div>
                   <div className="col-span-2">
-                    <label className="text-xs font-medium text-gray-500">Unit Price</label>
+                    <label className="text-xs font-medium text-slate-500">Unit Price</label>
                     <input
                       type="number"
                       step="0.01"
                       value={line.unitPrice}
                       onChange={(e) => updateLine(index, 'unitPrice', parseFloat(e.target.value) || 0)}
-                      className="w-full px-2 py-2 border border-gray-300 rounded-md text-sm"
+                      className="w-full px-2 py-2 border border-slate-300 rounded-md text-sm"
                     />
                   </div>
                   <div className="col-span-1">
@@ -243,15 +243,15 @@ export default function PurchaseOrdersPage() {
               <button
                 type="button"
                 onClick={addLine}
-                className="px-4 py-2 text-indigo-600 hover:text-indigo-800 text-sm font-medium"
+                className="px-4 py-2 text-brand-blue hover:text-blue-700 text-sm font-medium"
               >
                 + Add line item
               </button>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-gray-200 flex justify-between items-center">
-              <span className="text-sm font-medium text-gray-600">Total:</span>
-              <span className="text-lg font-bold text-gray-900">
+            <div className="mt-6 pt-4 border-t border-slate-200 flex justify-between items-center">
+              <span className="text-sm font-medium text-slate-600">Total:</span>
+              <span className="text-lg font-bold text-brand-navy">
                 ${formValues.lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0).toFixed(2)}
               </span>
             </div>
@@ -260,13 +260,13 @@ export default function PurchaseOrdersPage() {
               <button
                 type="button"
                 onClick={() => setFormMode('list')}
-                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
+                className="px-4 py-2 border border-slate-300 text-slate-700 rounded-md hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+                className="px-4 py-2 bg-brand-blue text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
                 disabled={createMutation.isPending}
               >
                 {createMutation.isPending ? 'Creating...' : 'Create Purchase Order'}
@@ -282,28 +282,28 @@ export default function PurchaseOrdersPage() {
         </div>
       )}
 
-      <div className="bg-white overflow-hidden rounded-xl border border-gray-200 shadow-sm">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+      <div className="bg-white overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+        <table className="min-w-full divide-y divide-slate-200">
+          <thead className="bg-slate-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">PO Number</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vendor</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">PO Number</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Vendor</th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Total</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-white divide-y divide-slate-200">
             {pos.length > 0 ? (
               pos.map((po) => (
-                <tr key={po.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{po.po_number}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{po.vendor_id}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">${po.total_amount.toFixed(2)}</td>
+                <tr key={po.id} className="hover:bg-slate-50">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-brand-navy font-medium">{po.po_number}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">{po.vendor_id}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm text-slate-500">${po.total_amount.toFixed(2)}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                       po.status === 'approved' ? 'bg-green-100 text-green-800' :
                       po.status === 'submitted' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-gray-100 text-gray-600'
+                      'bg-slate-100 text-slate-600'
                     }`}>
                       {po.status}
                     </span>
@@ -312,7 +312,7 @@ export default function PurchaseOrdersPage() {
               ))
             ) : (
               <tr>
-                <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
+                <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
                   No purchase orders found.
                 </td>
               </tr>

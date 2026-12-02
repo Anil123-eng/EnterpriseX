@@ -1,69 +1,81 @@
 import Link from 'next/link';
-import { Logo } from '@/components/logo';
 import { Github, Linkedin, Youtube } from 'lucide-react';
+import { Logo } from '@/components/logo';
 
 const FOOTER_LINKS = [
-  { label: 'About', href: '#about' },
-  { label: 'Contact', href: '#contact' },
-  { label: 'Support', href: '#support' },
+  { label: 'About', href: '/#about' },
+  { label: 'Contact', href: '/#contact' },
+  { label: 'Support', href: '/#support' },
 ];
 
 const SOCIALS = [
   { label: 'GitHub', href: 'https://github.com/Anil123-eng/EnterpriseX', icon: Github },
-  { label: 'LinkedIn', href: '#', icon: Linkedin },
-  { label: 'YouTube', href: '#', icon: Youtube },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/', icon: Linkedin },
+  { label: 'YouTube', href: 'https://www.youtube.com/', icon: Youtube },
 ];
 
 export function Footer() {
   return (
-    <footer className="bg-brand-navy border-t border-slate-700">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="pt-12 pb-8 md:flex md:items-center md:justify-between gap-6">
-          {/* Brand */}
-          <div className="flex items-center gap-3 mb-6 md:mb-0">
+    <footer className="bg-brand-navy border-t border-slate-700" role="contentinfo">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-12 py-12 md:grid-cols-3 md:items-start">
+          <div className="flex items-center gap-3">
             <Logo size={30} />
             <div>
-              <span className="block font-bold text-white text-lg tracking-tight">
-                EnterpriseX
-              </span>
-              <span className="block text-xs text-slate-400 font-medium uppercase tracking-wider">
+              <span className="block text-lg font-bold tracking-tight text-white">EnterpriseX</span>
+              <span className="block text-xs font-medium uppercase tracking-wider text-slate-400">
                 Integrated ERP Solution
               </span>
             </div>
           </div>
 
-          {/* Links */}
-          <div className="hidden md:flex gap-8 text-sm text-slate-300">
+          <nav className="flex flex-col gap-3 text-sm text-slate-300 md:flex-row md:items-center md:justify-center md:gap-8" aria-label="Footer links">
             {FOOTER_LINKS.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="transition-colors hover:text-brand-blue/80"
-              >
+              <Link key={link.label} href={link.href} className="transition-colors hover:text-brand-blue/80">
                 {link.label}
               </Link>
             ))}
-          </div>
+          </nav>
 
-          {/* Socials */}
-          <div className="flex items-center gap-4 mb-6 md:mb-0">
+          <div className="flex items-center gap-3 md:justify-end">
             {SOCIALS.map((social) => (
               <a
                 key={social.label}
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-brand-blue/80 hover:bg-slate-700 transition-colors"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
                 aria-label={social.label}
               >
-                <social.icon className="w-4 h-4" />
+                <social.icon className="h-4 w-4" />
               </a>
             ))}
           </div>
         </div>
 
-        <div className="border-t border-slate-700 pt-8 pb-12 text-center sm:text-left">
-          <p className="text-xs text-slate-500">
+        <div className="grid gap-8 border-t border-slate-700 py-8 sm:grid-cols-2">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Talk with us</h2>
+            <p className="mt-2 text-sm text-slate-400">
+              Talk with our team about rolling out EnterpriseX across procurement, inventory, sales, and finance.
+            </p>
+            <a href="mailto:hello@enterprisex.app" className="mt-3 inline-block text-sm font-medium text-blue-300 hover:text-white">
+              hello@enterprisex.app
+            </a>
+          </div>
+          <div id="support" className="scroll-mt-24">
+            <h2 className="text-sm font-semibold text-white">Need help</h2>
+            <p className="mt-2 text-sm text-slate-400">
+              Implementation guidance, role setup, and operational support for live ERP teams.
+            </p>
+            <a href="mailto:support@enterprisex.app" className="mt-3 inline-block text-sm font-medium text-blue-300 hover:text-white">
+              support@enterprisex.app
+            </a>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-700 py-8 mt-8">
+          <p className="text-center text-xs text-slate-500 sm:text-left">
             © 2026 EnterpriseX. All rights reserved.
           </p>
         </div>
@@ -71,5 +83,3 @@ export function Footer() {
     </footer>
   );
 }
-
-export default Footer;

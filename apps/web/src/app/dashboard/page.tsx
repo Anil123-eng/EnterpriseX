@@ -1,3 +1,7 @@
+'use client';
+
+'use client';
+
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 
@@ -15,43 +19,37 @@ const MODULES = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const roles = user?.roles || [];
-
-  const visibleModules = MODULES.filter(m => m.roles.length === 0 || roles.some(r => m.roles.includes(r)));
+  const roles: string[] = user?.roles || [];
+  const visibleModules = MODULES.filter(
+    (module) => module.roles.length === 0 || roles.some((role) => module.roles.includes(role)),
+  );
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Executive Dashboard</h1>
-        <p className="text-gray-600">Welcome back, {user?.first_name}. Select a module to begin.</p>
+        <h1 className="text-2xl font-bold text-brand-navy">Executive Dashboard</h1>
+        <p className="text-slate-600">Welcome back, {user?.first_name}. Select a module to begin.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {visibleModules.map((module) => (
           <Link
             key={module.key}
             href={module.href}
-            className="group relative block bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all"
+            className="group relative block rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-card"
           >
-            <div className="absolute top-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
-                {module.roles.join(', ')}
-              </span>
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900">{module.label}</h3>
-            <p className="mt-2 text-sm text-gray-500">{module.description}</p>
-            <div className="mt-6 flex items-center text-indigo-600 text-sm font-medium">
-              Open module <span>→</span>
-            </div>
+            <h2 className="text-lg font-semibold text-brand-navy">{module.label}</h2>
+            <p className="mt-2 text-sm text-slate-500">{module.description}</p>
+            <div className="mt-6 text-sm font-medium text-brand-blue">Open module →</div>
           </Link>
         ))}
       </div>
 
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-        <h3 className="text-sm font-semibold text-gray-900 mb-3">Your Permissions</h3>
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="mb-3 text-sm font-semibold text-brand-navy">Your Permissions</h2>
         <div className="flex flex-wrap gap-2">
           {roles.map((role) => (
-            <span key={role} className="px-2.5 py-1 rounded text-xs font-medium bg-indigo-100 text-indigo-700">
+            <span key={role} className="rounded bg-blue-50 px-2.5 py-1 text-xs font-medium text-brand-blue">
               {role}
             </span>
           ))}

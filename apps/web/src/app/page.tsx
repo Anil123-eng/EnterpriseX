@@ -1,11 +1,12 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Navbar } from '@/components/navbar';
 import { Hero } from '@/components/hero';
 import { KeyModules } from '@/components/key-modules';
+import { About } from '@/components/about';
 import { Footer } from '@/components/footer';
 
 export default function HomePage() {
@@ -13,7 +14,6 @@ export default function HomePage() {
   const router = useRouter();
   const modulesRef = useRef<HTMLDivElement>(null);
 
-  // Redirect already-authenticated users to the dashboard.
   useEffect(() => {
     if (!isLoading && user) {
       router.replace('/dashboard');
@@ -27,11 +27,12 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-white text-brand-navy">
       <Navbar />
-      <main>
+      <main id="main-content">
         <Hero onWatchDemo={handleWatchDemo} />
         <div ref={modulesRef}>
           <KeyModules />
         </div>
+        <About />
       </main>
       <Footer />
     </div>

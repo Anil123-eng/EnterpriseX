@@ -1,16 +1,16 @@
-"use client";
+'use client';
 
 import Link from 'next/link';
-import {
-  ShoppingCart,
-  Package,
-  DollarSign,
-  CreditCard,
-  RefreshCw,
-  ExternalLink,
-} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { CreditCard, DollarSign, ExternalLink, Package, RefreshCw, ShoppingCart } from 'lucide-react';
 
-const MODULES = [
+const MODULES: Array<{
+  label: string;
+  description: string;
+  href: string;
+  icon: LucideIcon;
+  color: string;
+}> = [
   {
     label: 'Procurement',
     description: 'Manage purchases and vendors efficiently.',
@@ -43,40 +43,38 @@ const MODULES = [
 
 export function KeyModules() {
   return (
-    <section id="modules" className="py-24 bg-slate-50/50 border-y border-gray-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-brand-navy tracking-tight">
+    <section id="modules" className="scroll-mt-24 border-y border-slate-200 bg-slate-50 py-20 sm:py-28" aria-labelledby="modules-heading">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-16 text-center sm:mb-20">
+          <h2 id="modules-heading" className="text-3xl font-extrabold tracking-tight text-brand-navy sm:text-4xl">
             Key Modules
           </h2>
-          <p className="mt-4 text-gray-600">
+          <p className="mx-auto mt-4 max-w-2xl text-slate-600">
             Everything you need to run your business, in one connected platform.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MODULES.map((module) => (
-            <Link
-              key={module.label}
-              href={module.href}
-              className="group block"
-            >
-              <div className="p-6 bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-all hover:border-brand-blue/50">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${module.color}`}>
-                  <module.icon className="h-5 w-5" />
+            <Link key={module.label} href={module.href} className="group block h-full">
+              <article className="card">
+                <div className={`mb-5 flex h-11 w-11 items-center justify-center rounded-xl ${module.color}`}>
+                  <module.icon className="h-6 w-6" />
                 </div>
-                <h3 className="text-lg font-semibold text-brand-navy mb-2">{module.label}</h3>
-                <p className="text-sm text-gray-600 leading-relaxed mb-6">{module.description}</p>
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                  <span className="text-xs font-semibold text-brand-blue flex items-center gap-1">
+                <h3 className="mb-2 text-lg font-semibold text-brand-navy group-hover:text-brand-blue transition-colors">
+                  {module.label}
+                </h3>
+                <p className="mb-8 flex-1 text-sm leading-relaxed text-slate-600">{module.description}</p>
+                <div className="flex items-center justify-between border-t border-slate-100 pt-5">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-blue">
                     Explore module
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </span>
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-brand-blue bg-blue-50 group-hover:bg-brand-blue group-hover:text-white transition-colors">
-                    <RefreshCw className="w-4 h-4" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-brand-blue transition-colors group-hover:bg-brand-blue group-hover:text-white">
+                    <RefreshCw className="h-5 w-5" aria-hidden="true" />
                   </div>
                 </div>
-              </div>
+              </article>
             </Link>
           ))}
         </div>
@@ -84,5 +82,3 @@ export function KeyModules() {
     </section>
   );
 }
-
-export default KeyModules;

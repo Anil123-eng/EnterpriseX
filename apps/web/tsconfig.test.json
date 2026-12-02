@@ -3,7 +3,9 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    "noEmit": true
+    "noEmit": true,
+    "isolatedModules": true,
+    "types": ["jest", "@testing-library/jest-dom", "node"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": ["node_modules"]

@@ -7,8 +7,9 @@ export interface AuthenticatedRequest extends Request {
   requestId?: string;
 }
 
-export function requestIdMiddleware(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
+export function requestIdMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   req.requestId = (req.headers['x-request-id'] as string) || crypto.randomUUID();
+  res.setHeader('x-request-id', req.requestId);
   next();
 }
 

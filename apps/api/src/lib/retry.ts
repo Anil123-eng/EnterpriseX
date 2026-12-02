@@ -7,9 +7,59 @@ export interface RetryOptions {
   baseDelayMs?: number;
   /** Maximum delay in ms (default 10000). */
   maxDelayMs?: number;
-  /** Predicate to decide whether an error is retryable. Defaults to retrying all errors. */
+  /**
+   * Predicate to decide whether an error is retryable.
+   * Defaults to retrying only transient/network failures (ECONNREFUSED,
+   * ECONNRESET, ETIMEDOUT, 5xx responses). Never retries validation,
+   * authorization, or other permanent failures.
+   */
   isRetryable?: (err: unknown) => boolean;
   requestId?: string;
+}
+
+/**
+ * Default retryability check. Returns true only for transient failures
+ * that may succeed on a subsequent attempt (network errors, 5xx responses).
+ * Returns false for validation errors (4xx), authorization errors, and
+ * other permanent failures.
+ */
+function isTransientError(err: unknown): boolean {
+  if (err instanceof Error) {
+    // Node.js network error codes
+    const retryableCodes = [
+      'ECONNREFUSED',
+      'ECONNRESET',
+      'ETIMEDOUT',
+      'EHOSTUNREACH',
+      'ENETUNREACH',
+      'EAI_AGAIN',
+    ];
+    if (retryableCodes.includes((err as any).code)) {
+      return true;
+    }
+
+    // HTTP 5xx server errors are potentially transient
+    const status = (err as any).statusCode ?? (err as any).status;
+    if (typeof status === 'number' && status >= 500 && status < 600) {
+      return true;
+    }
+
+    // Common transient error messages
+    const transientMessages = [
+      'connection refused',
+      'connection reset',
+      'connection timed out',
+      'network is unreachable',
+      'host is unreachable',
+      'temporary failure',
+      'service unavailable',
+    ];
+    const msg = err.message.toLowerCase();
+    if (transientMessages.some(m => msg.includes(m))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -17,6 +67,10 @@ export interface RetryOptions {
  *
  * Only idempotent actions should be retried (safe to apply more than once).
  * Non-idempotent actions must not use this helper.
+ *
+ * Never use this helper for financial transactions, payments, invoice
+ * posting, or stock movements — those require explicit idempotency keys
+ * and compensation logic instead of blind retries.
  *
  * @param fn - Idempotent async operation to retry.
  * @param options - Retry configuration.
@@ -31,7 +85,7 @@ export async function withRetry<T>(
     attempts = 3,
     baseDelayMs = 500,
     maxDelayMs = 10000,
-    isRetryable = () => true,
+    isRetryable = isTransientError,
     requestId,
   } = options;
 

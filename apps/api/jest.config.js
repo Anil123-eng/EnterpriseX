@@ -4,4 +4,5 @@ module.exports = {
   roots: ['<rootDir>/tests'],
   testMatch: ['**/*.test.ts'],
   collectCoverageFrom: ['src/**/*.ts'],
+  setupFiles: ['<rootDir>/tests/setup.ts'],
 };
