@@ -56,11 +56,12 @@ router.post('/', requireAuth, requireRole('erp_administrator'), async (req: Auth
 
   try {
     const result = await service.query(
-      `INSERT INTO approval_limits (user_id, organization_id, module, max_amount, currency, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [parsed.data.userId, parsed.data.organizationId || null, parsed.data.module, parsed.data.maxAmount, parsed.data.currency, req.user!.id]
+      `INSERT INTO approval_limits (user_id, organization_id, module, max_amount, currency)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [parsed.data.userId, parsed.data.organizationId || null, parsed.data.module, parsed.data.maxAmount, parsed.data.currency]
     );
-    res.status(201).json(result.rows[0]);
+    const row = result.rows[0];
+    res.status(201).json({ data: { ...row, max_amount: Number(row.max_amount) } });
   } catch (err: any) {
     res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
   }
@@ -94,7 +95,8 @@ router.put('/:id', requireAuth, requireRole('erp_administrator'), async (req: Au
   if (result.rows.length === 0) {
     return res.status(404).json({ error: 'Approval limit not found', code: 'NOT_FOUND' });
   }
-  res.json(result.rows[0]);
+  const row = result.rows[0];
+  res.json({ data: { ...row, max_amount: Number(row.max_amount) } });
 });
 
 // Delete approval limit

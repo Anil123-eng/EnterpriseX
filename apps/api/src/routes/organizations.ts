@@ -40,11 +40,11 @@ router.post('/', requireAuth, requireRole('erp_administrator'), async (req: Auth
 
   try {
     const result = await service.query(
-      `INSERT INTO organizations (name, code, address, phone, email, tax_id, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [parsed.data.name, parsed.data.code, parsed.data.address || null, parsed.data.phone || null, parsed.data.email || null, parsed.data.taxId || null, req.user!.id]
+      `INSERT INTO organizations (name, code, address, phone, email, tax_id)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [parsed.data.name, parsed.data.code, parsed.data.address || null, parsed.data.phone || null, parsed.data.email || null, parsed.data.taxId || null]
     );
-    res.status(201).json(result.rows[0]);
+    res.status(201).json({ data: result.rows[0] });
   } catch (err: any) {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Organization code already exists', code: 'DUPLICATE_ORGANIZATION' });

@@ -63,10 +63,14 @@ router.post('/', requireAuth, requireRole('erp_administrator'), async (req: Auth
   try {
     const result = await service.query(
       `INSERT INTO module_access (user_id, organization_id, branch_id, department_id, warehouse_id, module, can_view, can_create, can_edit, can_delete, can_approve, granted_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING
+        id, user_id, organization_id, branch_id, department_id, warehouse_id, module,
+        can_view AS "canView", can_create AS "canCreate", can_edit AS "canEdit",
+        can_delete AS "canDelete", can_approve AS "canApprove",
+        granted_at, granted_by, is_active, created_at, updated_at`,
       [parsed.data.userId, parsed.data.organizationId || null, parsed.data.branchId || null, parsed.data.departmentId || null, parsed.data.warehouseId || null, parsed.data.module, parsed.data.canView, parsed.data.canCreate, parsed.data.canEdit, parsed.data.canDelete, parsed.data.canApprove, req.user!.id]
     );
-    res.status(201).json(result.rows[0]);
+    res.status(201).json({ data: result.rows[0] });
   } catch (err: any) {
     res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
   }
@@ -97,13 +101,17 @@ router.put('/:id', requireAuth, requireRole('erp_administrator'), async (req: Au
   }
 
   const result = await service.query(
-    `UPDATE module_access SET ${fields.join(', ')} WHERE id = $1 RETURNING *`,
+    `UPDATE module_access SET ${fields.join(', ')} WHERE id = $1 RETURNING
+     id, user_id, organization_id, branch_id, department_id, warehouse_id, module,
+     can_view AS "canView", can_create AS "canCreate", can_edit AS "canEdit",
+     can_delete AS "canDelete", can_approve AS "canApprove",
+     granted_at, granted_by, is_active, created_at, updated_at`,
     [req.params.id, ...values]
   );
   if (result.rows.length === 0) {
     return res.status(404).json({ error: 'Module access not found', code: 'NOT_FOUND' });
   }
-  res.json(result.rows[0]);
+  res.json({ data: result.rows[0] });
 });
 
 // Revoke module access

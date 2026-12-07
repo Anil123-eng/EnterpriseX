@@ -39,6 +39,20 @@ router.post('/register', async (req, res) => {
   const passwordHash = await bcrypt.hash(password, 10);
 
   try {
+    const existing = await service.query<UserRow>('SELECT id, email, first_name, last_name FROM users WHERE email = $1', [email]);
+    if (existing.rows.length > 0) {
+      const user = existing.rows[0];
+      const roleResult = await service.query<{ id: string }>('SELECT id FROM roles WHERE name = $1', [role]);
+      if (roleResult.rows.length > 0) {
+        const existingRole = await service.query<{ exists: boolean }>('SELECT 1 AS exists FROM user_roles WHERE user_id = $1 AND role_id = $2 LIMIT 1', [user.id, roleResult.rows[0].id]);
+        if (existingRole.rows.length === 0) {
+          await service.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)', [user.id, roleResult.rows[0].id]);
+        }
+      }
+      res.status(200).json({ user: { id: user.id, email: user.email, firstName: user.first_name, lastName: user.last_name } });
+      return;
+    }
+
     const result = await service.query<UserRow>(
       `INSERT INTO users (email, password_hash, first_name, last_name) VALUES ($1, $2, $3, $4) RETURNING id, email, first_name, last_name`,
       [email, passwordHash, firstName, lastName]

@@ -57,7 +57,7 @@ router.post(
          VALUES ($1, $2, $3, 'open', $4) RETURNING *`,
         [parsed.data.periodName, parsed.data.startDate, parsed.data.endDate, req.user!.id]
       );
-      res.status(201).json(result.rows[0]);
+      res.status(201).json({ data: result.rows[0] });
     } catch (err: any) {
       if (err.code === '23505') {
         return res.status(409).json({ error: 'Period name already exists', code: 'DUPLICATE_PERIOD' });
@@ -89,17 +89,18 @@ router.post(
         }
 
         const current = period.rows[0];
-        if (current.status !== 'open') {
-          const err: any = new Error('Period is already closed or locked');
-          err.status = 400;
-          err.code = 'INVALID_STATUS';
-          throw err;
-        }
 
         if (current.version !== expectedVersion) {
           const err: any = new Error('Period was modified by another user. Please reload and retry.');
           err.status = 409;
           err.code = 'CONFLICT';
+          throw err;
+        }
+
+        if (current.status !== 'open') {
+          const err: any = new Error('Period is already closed or locked');
+          err.status = 400;
+          err.code = 'INVALID_STATUS';
           throw err;
         }
 

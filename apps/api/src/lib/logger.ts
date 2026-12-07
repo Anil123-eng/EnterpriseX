@@ -9,12 +9,34 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
+const SENSITIVE_KEYS = new Set([
+  'password',
+  'token',
+  'refreshtoken',
+  'accesstoken',
+  'secret',
+  'apikey',
+  'api_key',
+  'authorization',
+]);
+
+function sanitize(context: LogContext): LogContext {
+  const sanitized: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(context)) {
+    if (SENSITIVE_KEYS.has(key.toLowerCase())) {
+      continue;
+    }
+    sanitized[key] = value;
+  }
+  return sanitized as LogContext;
+}
+
 function log(level: LogLevel, message: string, context: LogContext = {}): void {
   const entry: Record<string, unknown> = {
     level,
     message,
     timestamp: nowIso(),
-    ...context,
+    ...sanitize(context),
   };
   const line = JSON.stringify(entry);
   if (level === 'error') {

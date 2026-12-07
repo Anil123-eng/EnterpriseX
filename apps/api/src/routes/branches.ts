@@ -52,11 +52,11 @@ router.post('/', requireAuth, requireRole('erp_administrator'), async (req: Auth
 
   try {
     const result = await service.query(
-      `INSERT INTO branches (organization_id, name, code, address, phone, email, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [parsed.data.organizationId, parsed.data.name, parsed.data.code, parsed.data.address || null, parsed.data.phone || null, parsed.data.email || null, req.user!.id]
+      `INSERT INTO branches (organization_id, name, code, address, phone, email)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [parsed.data.organizationId, parsed.data.name, parsed.data.code, parsed.data.address || null, parsed.data.phone || null, parsed.data.email || null]
     );
-    res.status(201).json(result.rows[0]);
+    res.status(201).json({ data: result.rows[0] });
   } catch (err: any) {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Branch code already exists in this organization', code: 'DUPLICATE_BRANCH' });
@@ -96,7 +96,7 @@ router.put('/:id', requireAuth, requireRole('erp_administrator'), async (req: Au
   if (result.rows.length === 0) {
     return res.status(404).json({ error: 'Branch not found', code: 'NOT_FOUND' });
   }
-  res.json(result.rows[0]);
+  res.json({ data: result.rows[0] });
 });
 
 export default router;

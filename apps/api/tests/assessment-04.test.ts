@@ -236,8 +236,8 @@ describe('Assessment 04 - Warehouses', () => {
       .send({
         organizationId: orgId,
         name: 'Main Warehouse',
-        code: 'WH001',
-        address: '100 Warehouse Rd',
+        code: 'WH-01',
+        address: '101 Main St',
       });
     expect(res.status).toBe(201);
     expect(res.body.data.name).toBe('Main Warehouse');

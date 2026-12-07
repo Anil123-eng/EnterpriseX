@@ -57,11 +57,11 @@ router.post('/', requireAuth, requireRole('erp_administrator'), async (req: Auth
 
   try {
     const result = await service.query(
-      `INSERT INTO warehouses (organization_id, branch_id, name, code, address, manager_user_id, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [parsed.data.organizationId, parsed.data.branchId || null, parsed.data.name, parsed.data.code, parsed.data.address || null, parsed.data.managerUserId || null, req.user!.id]
+      `INSERT INTO warehouses (organization_id, branch_id, name, code, address, manager_user_id)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [parsed.data.organizationId, parsed.data.branchId || null, parsed.data.name, parsed.data.code, parsed.data.address || null, parsed.data.managerUserId || null]
     );
-    res.status(201).json(result.rows[0]);
+    res.status(201).json({ data: result.rows[0] });
   } catch (err: any) {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Warehouse code already exists in this organization', code: 'DUPLICATE_WAREHOUSE' });
@@ -101,7 +101,7 @@ router.put('/:id', requireAuth, requireRole('erp_administrator'), async (req: Au
   if (result.rows.length === 0) {
     return res.status(404).json({ error: 'Warehouse not found', code: 'NOT_FOUND' });
   }
-  res.json(result.rows[0]);
+  res.json({ data: result.rows[0] });
 });
 
 export default router;

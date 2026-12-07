@@ -68,4 +68,40 @@ router.post('/:id/decide', requireAuth, requireRole('department_manager', 'erp_a
   res.json(result.rows[0]);
 });
 
+// Approve an approval
+router.post('/:id/approve', requireAuth, requireRole('department_manager', 'erp_administrator'), async (req: AuthenticatedRequest, res) => {
+  const idSchema = z.string().uuid('Invalid approval ID');
+  const idParse = idSchema.safeParse(req.params.id);
+  if (!idParse.success) {
+    return res.status(404).json({ error: 'Approval not found or already decided', code: 'INVALID_STATUS' });
+  }
+  const result = await service.query(
+    `UPDATE approvals SET status = 'approved', decided_at = NOW()
+     WHERE id = $1 AND approver_id = $2 AND status = 'pending' RETURNING *`,
+    [req.params.id, req.user!.id]
+  );
+  if (result.rows.length === 0) {
+    return res.status(404).json({ error: 'Approval not found or already decided', code: 'INVALID_STATUS' });
+  }
+  res.json(result.rows[0]);
+});
+
+// Reject an approval
+router.post('/:id/reject', requireAuth, requireRole('department_manager', 'erp_administrator'), async (req: AuthenticatedRequest, res) => {
+  const idSchema = z.string().uuid('Invalid approval ID');
+  const idParse = idSchema.safeParse(req.params.id);
+  if (!idParse.success) {
+    return res.status(404).json({ error: 'Approval not found or already decided', code: 'INVALID_STATUS' });
+  }
+  const result = await service.query(
+    `UPDATE approvals SET status = 'rejected', decided_at = NOW()
+     WHERE id = $1 AND approver_id = $2 AND status = 'pending' RETURNING *`,
+    [req.params.id, req.user!.id]
+  );
+  if (result.rows.length === 0) {
+    return res.status(404).json({ error: 'Approval not found or already decided', code: 'INVALID_STATUS' });
+  }
+  res.json(result.rows[0]);
+});
+
 export default router;

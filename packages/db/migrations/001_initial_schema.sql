@@ -292,6 +292,7 @@ CREATE TABLE financial_periods (
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed', 'locked')),
+    version INTEGER NOT NULL DEFAULT 1,
     created_by UUID NOT NULL REFERENCES users(id),
     closed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

@@ -112,7 +112,7 @@ describe('Request ID Middleware', () => {
     requestIdMiddleware(req as AuthenticatedRequest, res, mockNext);
     expect(req.requestId).toBeDefined();
     expect(typeof req.requestId).toBe('string');
-    expect(req.requestId.length).toBeGreaterThan(0);
+    expect(req.requestId!.length).toBeGreaterThan(0);
     expect(res.setHeader).toHaveBeenCalledWith('x-request-id', req.requestId);
     expect(mockNext).toHaveBeenCalledTimes(1);
   });
