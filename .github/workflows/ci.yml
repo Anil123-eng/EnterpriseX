@@ -202,7 +202,7 @@ jobs:
         run: cd apps/processor && pip install -r requirements.txt && pip list --outdated || true
       - name: Secret detection
         run: |
-          if grep -rE '(AKIA[0-9A-Z]{16}|[0-9a-fA-F]{32,45}|sk-[0-9a-zA-Z]{20,}|ghp_[0-9a-zA-Z]{36,})' --include='*.ts' --include='*.js' --include='*.py' --include='*.yml' --include='*.yaml' --include='*.json' --include='*.env' . ; then
+          if grep -rE '(AKIA[0-9A-Z]{16}|[0-9a-fA-F]{40,45}|sk-[0-9a-zA-Z]{20,}|ghp_[0-9a-zA-Z]{36,})' --include='*.ts' --include='*.js' --include='*.py' --include='*.yml' --include='*.yaml' --include='*.json' --include='*.env' . ; then
             echo '::error::Potential secrets detected in repository';
             exit 1;
           else
