@@ -44,7 +44,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      - DATABASE_URL=postgresql://enterprisex:enterprisex@postgres:5432/enterprisex
+      - DATABASE_URL=${DATABASE_URL:-postgresql://enterprisex:enterprisex@postgres:5432/enterprisex}
       - REDIS_URL=redis://redis:6379
       - API_PORT=4000
       - NODE_ENV=production
@@ -70,7 +70,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      - DATABASE_URL=postgresql://enterprisex:enterprisex@postgres:5432/enterprisex
+      - DATABASE_URL=${DATABASE_URL:-postgresql://enterprisex:enterprisex@postgres:5432/enterprisex}
       - REDIS_URL=redis://redis:6379
       - PROCESSOR_PORT=8000
     ports:

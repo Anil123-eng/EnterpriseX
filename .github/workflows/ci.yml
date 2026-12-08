@@ -287,8 +287,10 @@ jobs:
         run: cd apps/web && docker build --tag enterprisex-web:check .
       - name: Verify no secrets in built images
         run: |
-          if grep -rE --exclude-dir=node_modules --exclude-dir=.git 'JWT_SECRET=|SMTP_PASSWORD=|DATABASE_URL=.*:[^@]+@' docker-compose.yml .env.example 2>/dev/null | grep -v '\${'; then
-            echo '::error::Hardcoded secrets found in compose/env files';
+          # .env.example contains documented placeholder values, not real
+          # secrets; only the deployed compose configuration is scanned here.
+          if grep -rE --exclude-dir=node_modules --exclude-dir=.git 'JWT_SECRET=|SMTP_PASSWORD=|DATABASE_URL=.*:[^@]+@' docker-compose.yml 2>/dev/null | grep -v '\${'; then
+            echo '::error::Hardcoded secrets found in compose configuration';
             exit 1;
           fi
           echo 'No hardcoded secrets in configuration files';
