@@ -52,6 +52,7 @@ export class DocumentStorageService {
   private storageDir: string;
   private maxFileSize: number;
   private allowedMimeTypes: string[];
+  private lastUploadTimestamp = 0;
 
   constructor(storageDir: string, options?: { maxFileSize?: number; allowedMimeTypes?: string[] }) {
     this.storageDir = storageDir;
@@ -62,6 +63,17 @@ export class DocumentStorageService {
     if (!fs.existsSync(this.storageDir)) {
       fs.mkdirSync(this.storageDir, { recursive: true });
     }
+  }
+
+  /**
+   * Produce a strictly increasing upload timestamp so that list() ordering
+   * ("most recent first") is deterministic even when multiple uploads happen
+   * within the same millisecond.
+   */
+  private nextUploadTimestamp(): string {
+    const now = Date.now();
+    this.lastUploadTimestamp = now > this.lastUploadTimestamp ? now : this.lastUploadTimestamp + 1;
+    return new Date(this.lastUploadTimestamp).toISOString();
   }
 
   /**
@@ -146,7 +158,7 @@ export class DocumentStorageService {
         purpose,
         referenceId,
         uploadedBy,
-        uploadedAt: new Date().toISOString(),
+        uploadedAt: this.nextUploadTimestamp(),
         sha256,
       };
 
