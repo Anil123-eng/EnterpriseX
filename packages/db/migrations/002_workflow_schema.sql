@@ -1,10 +1,11 @@
 -- 002_workflow_schema.sql
 -- Adds cross-module workflow orchestration tables (Assessment 07)
 -- Migration sequence: 002 follows 001_initial_schema.sql
--- This migration is additive only (no breaking changes)
-
-\ir ../schema.sql
-
--- Workflow tables are defined in schema.sql after the initial tables.
--- This migration file exists to demonstrate versioned, sequenced migrations.
--- Future schema changes should create new numbered migration files.
+--
+-- The workflow tables (workflow_instances, workflow_steps,
+-- compensation_records) are created by 001_initial_schema.sql, so this
+-- migration is intentionally a no-op kept for version sequencing.
+--
+-- NOTE: psql meta-commands such as \ir are not supported by the Node
+-- migration runner (packages/db/migrate.ts), which executes each file
+-- through the pg driver. Do not use them in migration files.

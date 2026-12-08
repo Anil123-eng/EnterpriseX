@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
 
-process.env.DATABASE_URL = 'postgresql://enterprisex:enterprisex@localhost:5433/enterprisex';
+process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://enterprisex:enterprisex@localhost:5433/enterprisex';
 process.env.NODE_ENV = 'test';
 
 const testEmails = [

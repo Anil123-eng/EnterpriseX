@@ -18,6 +18,7 @@ jobs:
   # ------------------------------------------------------------------
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       api-lint: ${{ steps.api-lint.outputs.status }}
       web-lint: ${{ steps.web-lint.outputs.status }}
@@ -41,6 +42,7 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     needs: lint
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,6 +61,14 @@ jobs:
   test-api-unit:
     runs-on: ubuntu-latest
     needs: typecheck
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://enterprisex:enterprisex@localhost:5433/enterprisex
+      PGUSER: enterprisex
+      PGPASSWORD: enterprisex
+      PGDATABASE: enterprisex
+      PGHOST: localhost
+      PGPORT: "5433"
     services:
       postgres:
         image: postgres:15
@@ -66,7 +76,7 @@ jobs:
           POSTGRES_USER: enterprisex
           POSTGRES_PASSWORD: enterprisex
           POSTGRES_DB: enterprisex
-        ports: ["5432:5432"]
+        ports: ["5433:5432"]
         options: >-
           --health-cmd "pg_isready -U enterprisex -d enterprisex"
           --health-interval 10s
@@ -86,9 +96,16 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
-          cache-dependency-path: apps/api/package-lock.json
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            packages/db/package-lock.json
       - run: cd apps/api && npm ci
-      - run: cd apps/api && PGUSER=enterprisex PGPASSWORD=enterprisex PGDATABASE=enterprisex PGHOST=localhost PGPORT=5433 npm test -- --testPathIgnorePatterns="assessment-03|assessment-04|integrations" --no-coverage
+      - name: Install migration dependencies
+        run: cd packages/db && npm ci
+      - name: Run database migrations
+        run: cd apps/api && npm run migrate:up
+      - name: Run unit tests
+        run: cd apps/api && npm test -- --testPathIgnorePatterns="assessment-03|assessment-04|integrations" --no-coverage
 
   # ------------------------------------------------------------------
   # 4. Integration Tests (API + Email + Document + Vendor Mock + Accounting)
@@ -96,6 +113,14 @@ jobs:
   test-api-integration:
     runs-on: ubuntu-latest
     needs: test-api-unit
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://enterprisex:enterprisex@localhost:5433/enterprisex
+      PGUSER: enterprisex
+      PGPASSWORD: enterprisex
+      PGDATABASE: enterprisex
+      PGHOST: localhost
+      PGPORT: "5433"
     services:
       postgres:
         image: postgres:15
@@ -103,7 +128,7 @@ jobs:
           POSTGRES_USER: enterprisex
           POSTGRES_PASSWORD: enterprisex
           POSTGRES_DB: enterprisex
-        ports: ["5433:5433"]
+        ports: ["5433:5432"]
         options: >-
           --health-cmd "pg_isready -U enterprisex -d enterprisex"
           --health-interval 10s
@@ -115,9 +140,16 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
-          cache-dependency-path: apps/api/package-lock.json
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            packages/db/package-lock.json
       - run: cd apps/api && npm ci
-      - run: cd apps/api && PGUSER=enterprisex PGPASSWORD=enterprisex PGDATABASE=enterprisex PGHOST=localhost PGPORT=5433 npm test -- tests/email.test.ts tests/document.test.ts tests/vendor-mock.test.ts tests/accounting.test.ts --no-coverage
+      - name: Install migration dependencies
+        run: cd packages/db && npm ci
+      - name: Run database migrations
+        run: cd apps/api && npm run migrate:up
+      - name: Run integration tests
+        run: cd apps/api && npm test -- tests/email.test.ts tests/document.test.ts tests/vendor-mock.test.ts tests/accounting.test.ts --no-coverage
 
   # ------------------------------------------------------------------
   # 5. Contract Tests (API route schema validation)
@@ -125,6 +157,7 @@ jobs:
   test-contracts:
     runs-on: ubuntu-latest
     needs: test-api-integration
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -159,6 +192,7 @@ jobs:
   test-migrations:
     runs-on: ubuntu-latest
     needs: typecheck
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -194,6 +228,7 @@ jobs:
   security:
     runs-on: ubuntu-latest
     needs: typecheck
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Dependency audit (npm)
@@ -225,6 +260,7 @@ jobs:
   deploy-check:
     runs-on: ubuntu-latest
     needs: [security, test-contracts, test-migrations]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Validate docker-compose.yml
@@ -259,6 +295,7 @@ jobs:
   deploy-staging:
     runs-on: ubuntu-latest
     needs: deploy-check
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
@@ -278,6 +315,7 @@ jobs:
   deploy-production:
     runs-on: ubuntu-latest
     needs: deploy-staging
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     environment:
       name: production

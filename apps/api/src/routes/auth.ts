@@ -85,46 +85,54 @@ router.post('/login', async (req, res) => {
   }
   const { email, password } = parsed.data;
 
-  const result = await service.query<UserRow>('SELECT id, email, password_hash FROM users WHERE email = $1 AND is_active = true', [email]);
-  if (result.rows.length === 0) {
-    return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+  try {
+    const result = await service.query<UserRow>('SELECT id, email, password_hash FROM users WHERE email = $1 AND is_active = true', [email]);
+    if (result.rows.length === 0) {
+      return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+    }
+
+    const user = result.rows[0];
+    const valid = await bcrypt.compare(password, user.password_hash!);
+    if (!valid) {
+      return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+    }
+
+    const rolesResult = await service.query<{ name: string }>(
+      `SELECT r.name FROM roles r JOIN user_roles ur ON ur.role_id = r.id WHERE ur.user_id = $1`,
+      [user.id]
+    );
+    const roles = rolesResult.rows.map((r) => r.name);
+
+    const payload = { userId: user.id, email: user.email, roles };
+    const accessToken = generateAccessToken(payload);
+    const refreshToken = generateRefreshToken(payload);
+
+    const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await service.query(
+      'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
+      [user.id, tokenHash, expiresAt]
+    );
+
+    res.json({ accessToken, refreshToken, user: { id: user.id, email: user.email, roles } });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
   }
-
-  const user = result.rows[0];
-  const valid = await bcrypt.compare(password, user.password_hash!);
-  if (!valid) {
-    return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
-  }
-
-  const rolesResult = await service.query<{ name: string }>(
-    `SELECT r.name FROM roles r JOIN user_roles ur ON ur.role_id = r.id WHERE ur.user_id = $1`,
-    [user.id]
-  );
-  const roles = rolesResult.rows.map((r) => r.name);
-
-  const payload = { userId: user.id, email: user.email, roles };
-  const accessToken = generateAccessToken(payload);
-  const refreshToken = generateRefreshToken(payload);
-
-  const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  await service.query(
-    'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
-    [user.id, tokenHash, expiresAt]
-  );
-
-  res.json({ accessToken, refreshToken, user: { id: user.id, email: user.email, roles } });
 });
 
 // Logout
 router.post('/logout', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    await service.query('DELETE FROM refresh_tokens WHERE token_hash = $1', [tokenHash]);
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.substring(7);
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      await service.query('DELETE FROM refresh_tokens WHERE token_hash = $1', [tokenHash]);
+    }
+    res.json({ message: 'Logged out' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
   }
-  res.json({ message: 'Logged out' });
 });
 
 // Refresh token
@@ -138,31 +146,39 @@ router.post('/refresh', async (req, res) => {
     return res.status(401).json({ error: 'Invalid refresh token', code: 'INVALID_REFRESH_TOKEN' });
   }
 
-  const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
-  const existing = await service.query<{ id: string; revoked_at: Date | null }>('SELECT id, revoked_at FROM refresh_tokens WHERE token_hash = $1', [tokenHash]);
-  if (existing.rows.length === 0 || existing.rows[0].revoked_at) {
-    return res.status(401).json({ error: 'Refresh token revoked', code: 'TOKEN_REVOKED' });
+  try {
+    const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
+    const existing = await service.query<{ id: string; revoked_at: Date | null }>('SELECT id, revoked_at FROM refresh_tokens WHERE token_hash = $1', [tokenHash]);
+    if (existing.rows.length === 0 || existing.rows[0].revoked_at) {
+      return res.status(401).json({ error: 'Refresh token revoked', code: 'TOKEN_REVOKED' });
+    }
+
+    const newAccessToken = generateAccessToken({ userId: payload.userId, email: payload.email, roles: payload.roles });
+    const newRefreshToken = generateRefreshToken({ userId: payload.userId, email: payload.email, roles: payload.roles });
+
+    const newTokenHash = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await service.query('UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1', [tokenHash]);
+    await service.query('INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)', [payload.userId, newTokenHash, expiresAt]);
+
+    res.json({ accessToken: newAccessToken, refreshToken: newRefreshToken });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
   }
-
-  const newAccessToken = generateAccessToken({ userId: payload.userId, email: payload.email, roles: payload.roles });
-  const newRefreshToken = generateRefreshToken({ userId: payload.userId, email: payload.email, roles: payload.roles });
-
-  const newTokenHash = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  await service.query('UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1', [tokenHash]);
-  await service.query('INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)', [payload.userId, newTokenHash, expiresAt]);
-
-  res.json({ accessToken: newAccessToken, refreshToken: newRefreshToken });
 });
 
 // Me
 router.get('/me', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const result = await service.query<UserRow>(
-    `SELECT u.id, u.email, u.first_name, u.last_name, u.is_active, u.created_at
-     FROM users u WHERE u.id = $1`,
-    [req.user!.id]
-  );
-  res.json({ user: result.rows[0] });
+  try {
+    const result = await service.query<UserRow>(
+      `SELECT u.id, u.email, u.first_name, u.last_name, u.is_active, u.created_at
+       FROM users u WHERE u.id = $1`,
+      [req.user!.id]
+    );
+    res.json({ user: result.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, code: 'INTERNAL_ERROR' });
+  }
 });
 
 // Forgot password
