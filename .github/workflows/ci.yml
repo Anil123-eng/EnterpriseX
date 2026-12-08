@@ -178,9 +178,13 @@ jobs:
             let failed = 0;
             for (const file of files) {
               const content = fs.readFileSync(path.join(routesDir, file), 'utf8');
+              // Only routes that read request input (body/query/params) need
+              // schema validation. GET routes with no input cannot validate
+              // anything and are exempt from the zod contract.
+              const readsInput = /req\.(body|query|params)|request\.(body|query|params)/.test(content);
               const hasZod = content.includes('import { z } from');
               const hasValidate = content.includes('.safeParse(') || content.includes('.parse(');
-              if (hasZod && hasValidate) { passed++; } else { failed++; console.log('CONTRACT FAIL: ' + file); }
+              if (!readsInput || (hasZod && hasValidate)) { passed++; } else { failed++; console.log('CONTRACT FAIL: ' + file); }
             }
             console.log('Contract tests: ' + passed + ' passed, ' + failed + ' failed');
             process.exit(failed > 0 ? 1 : 0);
